@@ -108,7 +108,7 @@ export function EscalationView({
 
             <button
               type="button"
-              onClick={loadData}
+              onClick={() => { void loadData(); }}
               title="Refresh"
               style={{
                 display: 'flex', alignItems: 'center', gap: '0.4rem',
@@ -215,16 +215,18 @@ export function EscalationView({
                           {nextS && nextC && (
                             <button
                               type="button"
-                              onClick={async (e) => {
+                              onClick={(e) => {
                                 e.stopPropagation();
-                                try {
-                                  const updated = await updateCaseStatus(c.id, nextS);
-                                  setCases(prev => prev.map(x => x.id === updated.id ? updated : x));
-                                  void getSummaryQuietly(setSummary);
-                                  addToast(`Case advanced to ${STATUS_LABELS[nextS]}`, 'success');
-                                } catch (err) {
-                                  addToast(errMsg(err, 'Update failed'), 'error');
-                                }
+                                void (async () => {
+                                  try {
+                                    const updated = await updateCaseStatus(c.id, nextS);
+                                    setCases(prev => prev.map(x => x.id === updated.id ? updated : x));
+                                    void getSummaryQuietly(setSummary);
+                                    addToast(`Case advanced to ${STATUS_LABELS[nextS]}`, 'success');
+                                  } catch (err) {
+                                    addToast(errMsg(err, 'Update failed'), 'error');
+                                  }
+                                })();
                               }}
                               style={{
                                 display: 'flex', alignItems: 'center', gap: '3px',

@@ -62,8 +62,8 @@ function formatDate(iso: string | null): string {
 interface PlatformCardProps {
   platform: Platform;
   info: PlatformSessionInfo;
-  onConnect: (platform: Platform) => void;
-  onRevoke: (platform: Platform) => void;
+  onConnect: (platform: Platform) => Promise<void>;
+  onRevoke: (platform: Platform) => Promise<void>;
   onImport: (platform: Platform, data: string) => Promise<void>;
   isCapturing: boolean;
 }
@@ -76,17 +76,17 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
   const [importText, setImportText] = useState('');
   const [isImporting, setIsImporting] = useState(false);
 
-  const handleImportSubmit = async (e: React.FormEvent) => {
+  const handleImportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!importText.trim()) { return; }
     setIsImporting(true);
-    try {
-      await onImport(platform, importText.trim());
-      setImportText('');
-      setShowImport(false);
-    } finally {
-      setIsImporting(false);
-    }
+    onImport(platform, importText.trim())
+      .then(() => {
+        setImportText('');
+        setShowImport(false);
+      })
+      .catch(() => undefined)
+      .finally(() => { setIsImporting(false); });
   };
 
   return (
@@ -162,7 +162,7 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
       <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
         <button
           type="button"
-          onClick={() => onConnect(platform)}
+          onClick={() => { void onConnect(platform); }}
           disabled={isBusy || isImporting}
           title="Opens a local Chromium window (for local execution)"
           style={{
@@ -218,7 +218,7 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
         {isConnected && (
           <button
             type="button"
-            onClick={() => onRevoke(platform)}
+            onClick={() => { void onRevoke(platform); }}
             disabled={isBusy || isImporting}
             style={{
               padding: '0.5rem 0.8rem',

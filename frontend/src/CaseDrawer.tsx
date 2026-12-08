@@ -160,7 +160,7 @@ export function CaseDrawer({
           {nextStatus && (
             <button
               type="button"
-              onClick={handleAdvanceStatus}
+              onClick={() => { void handleAdvanceStatus(); }}
               disabled={updating}
               style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',
@@ -198,7 +198,7 @@ export function CaseDrawer({
           {/* Generate Report */}
           <button
             type="button"
-            onClick={handleGenerateReport}
+            onClick={() => { void handleGenerateReport(); }}
             disabled={generatingReport}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem',

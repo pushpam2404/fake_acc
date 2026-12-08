@@ -102,7 +102,7 @@ function ResultRow({
 }: {
   result: BatchResult;
   idx: number;
-  onEscalate: (r: BatchResult) => void;
+  onEscalate: (r: BatchResult) => Promise<void>;
   onNavigateEscalation: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -164,9 +164,7 @@ function ResultRow({
           {canEscalate && (
             <button
               type="button"
-              onClick={() => {
-                onEscalate(result);
-              }}
+              onClick={() => { void onEscalate(result); }}
               disabled={result.escalated}
               style={{
                 display: 'flex', alignItems: 'center', gap: '4px',
@@ -339,7 +337,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
           <button
             type="button"
             className="analyze-btn"
-            onClick={handleAnalyze}
+            onClick={() => { void handleAnalyze(); }}
             disabled={!file || loading}
             style={{ flex: 1, marginTop: 0 }}>
             {loading

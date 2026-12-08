@@ -206,7 +206,7 @@ export default function App() {
                 type="button"
                 className="analyze-btn"
                 style={{ width: 'auto', marginTop: 0, padding: '0 1.25rem', whiteSpace: 'nowrap' }}
-                onClick={handleAnalyzeUrl}
+                onClick={() => { void handleAnalyzeUrl(); }}
                 disabled={scraping || !profileUrl}
               >
                 {scraping ? (
@@ -368,7 +368,7 @@ export default function App() {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1.5rem" }}>
-            <button type="button" className="analyze-btn" onClick={handleAnalyze} disabled={loading} style={{ flex: "1 1 14rem", marginTop: 0 }}>
+            <button type="button" className="analyze-btn" onClick={() => { void handleAnalyze(); }} disabled={loading} style={{ flex: "1 1 14rem", marginTop: 0 }}>
               {loading ? (
                 <>
                   <div className="spinner" /> Scoring
@@ -508,7 +508,7 @@ export default function App() {
                   <button
                     type="button"
                     className="analyze-btn"
-                    onClick={handleEscalate}
+                    onClick={() => { void handleEscalate(); }}
                     disabled={escalateLoading}
                     style={{ width: '100%', marginTop: 0 }}
                   >
@@ -521,7 +521,7 @@ export default function App() {
                 <button
                   type="button"
                   className="analyze-btn btn-secondary"
-                  onClick={handleDownloadReport}
+                  onClick={() => { void handleDownloadReport(); }}
                   style={{ width: '100%', marginTop: 0 }}
                 >
                   <FileDown size={16} strokeWidth={1.5} /> Export case file (PDF)

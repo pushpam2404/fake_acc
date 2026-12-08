@@ -54,7 +54,7 @@ export default function App() {
   const handleInputChange = (field: keyof AccountFeatures, value: AccountFeatures[keyof AccountFeatures]) => {
     setFormData((prev: AccountFeatures) => ({
       ...prev,
-      [field]: typeof value === 'number' && isNaN(value) ? 0 : value,
+      [field]: typeof value === 'number' && Number.isNaN(value) ? 0 : value,
     }));
   };
 
@@ -282,7 +282,7 @@ export default function App() {
                 type="number"
                 className="form-input"
                 value={formData.followers}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('followers', parseInt(e.target.value) || 0)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('followers', Number.parseInt(e.target.value) || 0)}
               />
             </div>
 
@@ -292,7 +292,7 @@ export default function App() {
                 type="number"
                 className="form-input"
                 value={formData.following}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('following', parseInt(e.target.value) || 0)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('following', Number.parseInt(e.target.value) || 0)}
               />
             </div>
 
@@ -302,7 +302,7 @@ export default function App() {
                 type="number"
                 className="form-input"
                 value={formData.post_count}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('post_count', parseInt(e.target.value) || 0)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('post_count', Number.parseInt(e.target.value) || 0)}
               />
             </div>
 
@@ -314,7 +314,7 @@ export default function App() {
                     type="number"
                     className="form-input"
                     value={formData.account_age_days || 0}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('account_age_days', parseInt(e.target.value) || 0)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('account_age_days', Number.parseInt(e.target.value) || 0)}
                   />
                 </div>
 
@@ -323,7 +323,7 @@ export default function App() {
                   <select
                     className="form-input custom-select"
                     value={formData.verified || 0}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleInputChange('verified', parseInt(e.target.value))}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleInputChange('verified', Number.parseInt(e.target.value))}
                   >
                     <option value={0}>No</option>
                     <option value={1}>Yes, verified badge</option>
@@ -347,7 +347,7 @@ export default function App() {
                   <select
                     className="form-input custom-select"
                     value={formData.has_profile_pic || 0}
-                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleInputChange('has_profile_pic', parseInt(e.target.value))}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => handleInputChange('has_profile_pic', Number.parseInt(e.target.value))}
                   >
                     <option value={0}>Default avatar</option>
                     <option value={1}>Own photo</option>
@@ -360,7 +360,7 @@ export default function App() {
                     type="number"
                     className="form-input"
                     value={formData.bio_length || 0}
-                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('bio_length', parseInt(e.target.value) || 0)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleInputChange('bio_length', Number.parseInt(e.target.value) || 0)}
                   />
                 </div>
               </>

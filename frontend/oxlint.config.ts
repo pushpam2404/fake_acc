@@ -1,14 +1,10 @@
 import cloudflare from '@cloudflare/oxlint-config';
 import { defineConfig } from 'oxlint';
 
-// Baseline: every rule that failed on adoption is off. Re-enable one per commit.
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
-  rules: {
-    'unicorn/prefer-number-properties': 'off',
-  },
   overrides: [
     // Standard React 18 mount-fetch / prop-reset effects (no React Compiler).
     {

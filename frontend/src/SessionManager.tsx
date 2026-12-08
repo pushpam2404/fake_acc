@@ -328,7 +328,7 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
   }, []);
 
   useEffect(() => {
-    loadStatus();
+    void loadStatus();
   }, [loadStatus]);
 
   const handleConnect = async (platform: Platform) => {

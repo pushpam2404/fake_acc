@@ -9,7 +9,7 @@ export function ReportModal({ report, onClose }: { report: CaseReport; onClose: 
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
-    navigator.clipboard.writeText(JSON.stringify(report, null, 2));
+    void navigator.clipboard.writeText(JSON.stringify(report, null, 2));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

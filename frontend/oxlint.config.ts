@@ -7,7 +7,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'typescript/no-floating-promises': 'off',
     'typescript/no-misused-promises': 'off',
     'typescript/no-non-null-assertion': 'off',
     'typescript/no-unnecessary-type-assertion': 'off',
@@ -18,9 +17,7 @@ export default defineConfig({
     'unicorn/prefer-dom-node-append': 'off',
     'unicorn/prefer-number-properties': 'off',
   },
-  // The preset re-enables this for TS files, so turn it off there too.
   overrides: [
-    { files: ['**/*.ts', '**/*.tsx'], rules: { 'typescript/no-floating-promises': 'off' } },
     // Standard React 18 mount-fetch / prop-reset effects (no React Compiler).
     {
       files: ['src/EscalationView.tsx', 'src/NetworkGraph.tsx', 'src/SessionManager.tsx'],

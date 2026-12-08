@@ -44,7 +44,7 @@ export function EscalationView({
     }
   }, [addToast]);
 
-  useEffect(() => { loadData(); }, [loadData]);
+  useEffect(() => { void loadData(); }, [loadData]);
 
   const handleStatusUpdate = (updated: Case) => {
     setCases(prev => prev.map(c => c.id === updated.id ? updated : c));
@@ -220,7 +220,7 @@ export function EscalationView({
                                 try {
                                   const updated = await updateCaseStatus(c.id, nextS);
                                   setCases(prev => prev.map(x => x.id === updated.id ? updated : x));
-                                  getSummaryQuietly(setSummary);
+                                  void getSummaryQuietly(setSummary);
                                   addToast(`Case advanced to ${STATUS_LABELS[nextS]}`, 'success');
                                 } catch (err) {
                                   addToast(errMsg(err, 'Update failed'), 'error');

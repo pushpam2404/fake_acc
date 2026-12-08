@@ -245,8 +245,8 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
 
     try {
       setResults(await analyzeCsv(file));
-    } catch (e) {
-      setError(errMsg(e, 'Failed to process CSV. Check the file format and try again.'));
+    } catch (error_) {
+      setError(errMsg(error_, 'Failed to process CSV. Check the file format and try again.'));
     } finally {
       setLoading(false);
       loadingRef.current = false;
@@ -270,8 +270,8 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
         prev.map(r => r.account_id === result.account_id ? { ...r, escalated: true } : r)
       );
       addToast(`@${result.account_id} escalated to Central Agency`, 'success');
-    } catch (e) {
-      addToast(errMsg(e, 'Escalation failed'), 'error');
+    } catch (error_) {
+      addToast(errMsg(error_, 'Escalation failed'), 'error');
     }
   }, []);
 

@@ -7,7 +7,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'unicorn/catch-error-name': 'off',
     'unicorn/numeric-separators-style': 'off',
     'unicorn/prefer-dom-node-append': 'off',
     'unicorn/prefer-number-properties': 'off',

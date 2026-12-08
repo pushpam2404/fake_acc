@@ -339,8 +339,8 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
       setMessage({ type: 'success', text: res.message });
       await loadStatus();
       onSessionChange?.();
-    } catch (err) {
-      const detail = errMsg(err, err instanceof Error && err.message ? err.message : 'Unknown error');
+    } catch (error) {
+      const detail = errMsg(error, error instanceof Error && error.message ? error.message : 'Unknown error');
       setMessage({ type: 'error', text: `Failed to capture session: ${detail}` });
     } finally {
       setCapturingPlatform(null);
@@ -364,10 +364,10 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
       setMessage({ type: 'success', text: res.message });
       await loadStatus();
       onSessionChange?.();
-    } catch (err) {
-      const detail = errMsg(err, err instanceof Error && err.message ? err.message : 'Failed to import session');
+    } catch (error) {
+      const detail = errMsg(error, error instanceof Error && error.message ? error.message : 'Failed to import session');
       setMessage({ type: 'error', text: `Import failed: ${detail}` });
-      throw err;
+      throw error;
     }
   };
 

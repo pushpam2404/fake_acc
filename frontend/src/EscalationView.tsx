@@ -226,8 +226,8 @@ export function EscalationView({
                                     setCases(prev => prev.map(x => x.id === updated.id ? updated : x));
                                     void getSummaryQuietly(setSummary);
                                     addToast(`Case advanced to ${STATUS_LABELS[nextS]}`, 'success');
-                                  } catch (err) {
-                                    addToast(errMsg(err, 'Update failed'), 'error');
+                                  } catch (error) {
+                                    addToast(errMsg(error, 'Update failed'), 'error');
                                   }
                                 })();
                               }}

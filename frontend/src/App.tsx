@@ -71,8 +71,8 @@ export default function App() {
       };
       const res = await analyzeAccount(payload);
       setResult(res);
-    } catch (err) {
-      setError(errMsg(err, 'Failed to connect to backend API server at http://localhost:8000/analyze'));
+    } catch (error_) {
+      setError(errMsg(error_, 'Failed to connect to backend API server at http://localhost:8000/analyze'));
     } finally {
       setLoading(false);
     }
@@ -99,8 +99,8 @@ export default function App() {
           setPlatform(res.platform);
         }
       }
-    } catch (err) {
-      setError(errMsg(err, 'Failed to scan profile URL. The server may be offline or rate-limited.'));
+    } catch (error_) {
+      setError(errMsg(error_, 'Failed to scan profile URL. The server may be offline or rate-limited.'));
     } finally {
       setScraping(false);
     }
@@ -141,8 +141,8 @@ export default function App() {
       await createCase(payload);
       setEscalateToast({ msg: `@${payload.handle} opened as a case`, type: 'success' });
       setTimeout(() => setEscalateToast(null), 4000);
-    } catch (e) {
-      setEscalateToast({ msg: errMsg(e, 'Escalation failed'), type: 'error' });
+    } catch (error_) {
+      setEscalateToast({ msg: errMsg(error_, 'Escalation failed'), type: 'error' });
       setTimeout(() => setEscalateToast(null), 4000);
     } finally {
       setEscalateLoading(false);

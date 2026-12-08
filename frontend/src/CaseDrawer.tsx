@@ -32,8 +32,8 @@ export function CaseDrawer({
       const updated = await updateCaseStatus(caseItem.id, nextStatus, reviewedBy || undefined);
       onStatusUpdate(updated);
       addToast(`Status advanced to ${STATUS_LABELS[nextStatus]}`, 'success');
-    } catch (e) {
-      addToast(errMsg(e, 'Status update failed'), 'error');
+    } catch (error) {
+      addToast(errMsg(error, 'Status update failed'), 'error');
     } finally {
       setUpdating(false);
     }
@@ -46,8 +46,8 @@ export function CaseDrawer({
       const r = await getCaseReport(caseItem.id);
       setReport(r);
       addToast('Report generated', 'success');
-    } catch (e) {
-      addToast(errMsg(e, 'Report generation failed'), 'error');
+    } catch (error) {
+      addToast(errMsg(error, 'Report generation failed'), 'error');
     } finally {
       setGeneratingReport(false);
     }

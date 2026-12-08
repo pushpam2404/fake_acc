@@ -8,7 +8,7 @@ const api = axios.create({
   headers: {
     "Content-Type": "application/json",
   },
-  timeout: 60000, // 60s default — URL scan may take time
+  timeout: 60_000, // 60s default — URL scan may take time
 });
 
 /** Readable message from a failed request: the API's `detail` if it sent one, else `fallback`. */

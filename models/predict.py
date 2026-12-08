@@ -246,14 +246,14 @@ def translate_shap_to_english(
     return f"Elevated anomaly score detected in {feature_name.replace('_', ' ').title()} ({val})."
 
 
-def predict(features_dict: dict, platform: str = "auto") -> dict:
+def resolve_platform(features_dict: dict, platform: str = "auto") -> str:
     if platform == "auto":
-        if 'has_profile_pic' in features_dict or 'bio_length' in features_dict:
-            platform = "meta"
-        else:
-            platform = "twitter"
+        return "meta" if 'has_profile_pic' in features_dict or 'bio_length' in features_dict else "twitter"
+    return platform
 
-    platform = platform.lower()
+
+def predict(features_dict: dict, platform: str = "auto") -> dict:
+    platform = resolve_platform(features_dict, platform).lower()
     if platform not in models or models[platform] is None:
         return {"error": f"Model artifact for platform '{platform}' is not loaded."}
 

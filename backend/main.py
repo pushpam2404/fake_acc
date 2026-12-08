@@ -17,6 +17,7 @@ from backend.schemas import (
     SessionCaptureRequest, SessionImportRequest, SessionStatusResponse, PlatformSessionInfo,
 )
 from backend.scoring import ScoringError, score_account
+from models.predict import resolve_platform
 from backend.report_generator import build_pdf_report
 from backend.session_manager import get_all_session_status, save_session, revoke_session, parse_and_import_session
 from fastapi.responses import StreamingResponse
@@ -213,7 +214,9 @@ async def analyze_url(payload: UrlRequest):
 
         model_input = {k: v for k, v in features.items() if k not in _NON_MODEL_FIELDS}
         try:
-            result = score_account({**model_input, "platform": features["platform"]})
+            # Pick the model before score_account drops None values, as this path always has.
+            platform = resolve_platform(model_input, features["platform"])
+            result = score_account({**model_input, "platform": platform})
         except ScoringError as e:
             raise HTTPException(status_code=500, detail=str(e))
 

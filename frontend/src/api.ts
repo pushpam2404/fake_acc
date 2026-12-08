@@ -15,7 +15,7 @@ export const api = axios.create({
 export function errMsg(e: unknown, fallback: string): string {
   if (axios.isAxiosError(e)) {
     const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail;
-    if (typeof detail === "string" && detail) return detail;
+    if (typeof detail === "string" && detail) {return detail;}
   }
   return fallback;
 }

@@ -75,7 +75,7 @@ export function GraphScene({
         const sourceNode = nodes.find((n) => n.id === edge.source);
         const targetNode = nodes.find((n) => n.id === edge.target);
 
-        if (!sourceNode || !targetNode) return null;
+        if (!sourceNode || !targetNode) {return null;}
 
         const isHovered = hoveredEdge === edge;
         const isHighlighted =

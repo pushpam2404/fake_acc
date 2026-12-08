@@ -30,12 +30,12 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
 
   // Exact screen-to-SVG viewBox coordinate transformation
   const getSvgCoordinates = useCallback((clientX: number, clientY: number) => {
-    if (!svgRef.current) return { x: centerX, y: centerY };
+    if (!svgRef.current) {return { x: centerX, y: centerY };}
     const pt = svgRef.current.createSVGPoint();
     pt.x = clientX;
     pt.y = clientY;
     const ctm = svgRef.current.getScreenCTM();
-    if (!ctm) return { x: centerX, y: centerY };
+    if (!ctm) {return { x: centerX, y: centerY };}
     const transformed = pt.matrixTransform(ctm.inverse());
     return { x: transformed.x, y: transformed.y };
   }, [centerX, centerY]);
@@ -43,7 +43,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
   // Initialize node constellation
   // Initialize node constellation
   const initializeGraph = useCallback(() => {
-    if (!data || !data.nodes || !data.nodes.length) return;
+    if (!data || !data.nodes || !data.nodes.length) {return;}
 
     setNodes(layoutNodes(data));
     setPan({ x: 0, y: 0 });
@@ -77,7 +77,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
     e.stopPropagation();
     e.preventDefault();
     const node = nodes.find((n) => n.id === nodeId);
-    if (!node) return;
+    if (!node) {return;}
 
     draggingNodeRef.current = nodeId;
     const svgCoords = getSvgCoordinates(e.clientX, e.clientY);
@@ -89,7 +89,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
 
     // Capture pointer events on the window for smooth dragging outside element bounds
     const handleWindowPointerMove = (ev: PointerEvent) => {
-      if (!draggingNodeRef.current) return;
+      if (!draggingNodeRef.current) {return;}
       const coords = getSvgCoordinates(ev.clientX, ev.clientY);
       const newX = coords.x - dragOffsetRef.current.x;
       const newY = coords.y - dragOffsetRef.current.y;
@@ -121,7 +121,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
 
   // Background Pan Handler
   const handlePointerDownCanvas = (e: React.PointerEvent) => {
-    if (draggingNodeRef.current) return;
+    if (draggingNodeRef.current) {return;}
     setIsPanning(true);
     panStartRef.current = {
       x: e.clientX - pan.x,

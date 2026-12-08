@@ -21,6 +21,7 @@ try:
 except ImportError:
     async_playwright = None
 
+from backend.scraper_base import ProfileScraper, first_match, safe_attr, safe_text, PlaywrightError
 from backend.session_manager import get_session_path
 
 logger = logging.getLogger("TwitterScraper")
@@ -120,115 +121,71 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
                 await browser.close()
                 return base
 
-            # ----------------------------------------------------------------
-            # 1. Display Name
-            # ----------------------------------------------------------------
-            try:
-                dn_el = page.locator('[data-testid="UserName"]').first
-                if await dn_el.count() > 0:
-                    raw = await dn_el.inner_text()
-                    lines = [l.strip() for l in raw.split("\n") if l.strip()]
-                    if lines:
-                        base["display_name"] = lines[0]
-            except Exception:
-                pass
+            # Display name
+            raw = await safe_text(page, '[data-testid="UserName"]')
+            if raw is not None:
+                lines = [l.strip() for l in raw.split("\n") if l.strip()]
+                if lines:
+                    base["display_name"] = lines[0]
 
-            # ----------------------------------------------------------------
-            # 2. Bio / Description
-            # ----------------------------------------------------------------
-            try:
-                bio_el = page.locator('[data-testid="UserDescription"]').first
-                if await bio_el.count() > 0:
-                    bio = await bio_el.inner_text()
-                    base["bio"] = bio
-                    base["bio_length"] = len(bio)
-                    base["description_length"] = len(bio)
-                    base["scrape_success"] = True
-            except Exception:
-                pass
+            # Bio / description
+            bio = await safe_text(page, '[data-testid="UserDescription"]')
+            if bio is not None:
+                base["bio"] = bio
+                base["bio_length"] = len(bio)
+                base["description_length"] = len(bio)
+                base["scrape_success"] = True
 
-            # ----------------------------------------------------------------
-            # 3. Follower / Following counts
-            #    Primary: parse stat anchor links in the profile header
-            #    Fallback: meta description regex
-            # ----------------------------------------------------------------
-            try:
-                # Following
-                fing_el = page.locator(f'a[href="/{handle}/following"] span span').first
-                if await fing_el.count() > 0:
-                    base["following"] = _parse_count(await fing_el.inner_text())
-                    base["scrape_success"] = True
-            except Exception:
-                pass
+            # Following / followers: stat anchor links in the profile header
+            following = await safe_text(page, f'a[href="/{handle}/following"] span span')
+            if following is not None:
+                base["following"] = _parse_count(following)
+                base["scrape_success"] = True
 
-            try:
-                # Followers (verified_followers first, then /followers)
-                fol_sel = (
-                    f'a[href="/{handle}/verified_followers"] span span, '
-                    f'a[href="/{handle}/followers"] span span'
-                )
-                fol_el = page.locator(fol_sel).first
-                if await fol_el.count() > 0:
-                    base["followers"] = _parse_count(await fol_el.inner_text())
-                    base["scrape_success"] = True
-            except Exception:
-                pass
+            # verified_followers first, then /followers
+            followers = await safe_text(
+                page,
+                f'a[href="/{handle}/verified_followers"] span span, '
+                f'a[href="/{handle}/followers"] span span',
+            )
+            if followers is not None:
+                base["followers"] = _parse_count(followers)
+                base["scrape_success"] = True
 
             # Meta description fallback if DOM counts didn't work
             if base["followers"] == 0:
-                try:
-                    meta = await page.locator('meta[name="description"]').first.get_attribute("content")
-                    if meta:
-                        m = re.search(
-                            r"([\d,\.KkMm]+)\s*Followers?,\s*([\d,\.KkMm]+)\s*Following",
-                            meta
-                        )
-                        if m:
-                            base["followers"] = _parse_count(m.group(1))
-                            base["following"] = _parse_count(m.group(2))
-                            base["scrape_success"] = True
-                except Exception:
-                    pass
+                meta = await safe_attr(page, 'meta[name="description"]', "content")
+                if meta:
+                    m = re.search(
+                        r"([\d,\.KkMm]+)\s*Followers?,\s*([\d,\.KkMm]+)\s*Following",
+                        meta
+                    )
+                    if m:
+                        base["followers"] = _parse_count(m.group(1))
+                        base["following"] = _parse_count(m.group(2))
+                        base["scrape_success"] = True
 
-            # ----------------------------------------------------------------
-            # 4. Verified badge
-            # ----------------------------------------------------------------
-            try:
-                vbadge = page.locator('[data-testid="icon-verified"]').first
-                if await vbadge.count() > 0:
-                    base["verified"] = 1
-            except Exception:
-                pass
+            # Verified badge
+            if await first_match(page, '[data-testid="icon-verified"]') is not None:
+                base["verified"] = 1
 
-            # ----------------------------------------------------------------
-            # 5. Avatar
-            # ----------------------------------------------------------------
-            try:
-                av_el = page.locator(
-                    'img[alt*="profile image"], [data-testid="Tweet-User-Avatar"] img'
-                ).first
-                if await av_el.count() > 0:
-                    src = await av_el.get_attribute("src")
-                    if src:
-                        base["avatar_url"] = src
-                        base["has_profile_pic"] = 1
-            except Exception:
-                pass
+            # Avatar
+            src = await safe_attr(
+                page,
+                'img[alt*="profile image"], [data-testid="Tweet-User-Avatar"] img',
+                "src",
+            )
+            if src:
+                base["avatar_url"] = src
+                base["has_profile_pic"] = 1
 
-            # ----------------------------------------------------------------
-            # 6. External URL in bio
-            # ----------------------------------------------------------------
-            try:
-                url_el = page.locator('[data-testid="UserUrl"] a').first
-                if await url_el.count() > 0:
-                    base["external_url"] = await url_el.get_attribute("href")
-                    base["has_url"] = 1
-            except Exception:
-                pass
+            # External URL in bio
+            url_selector = '[data-testid="UserUrl"] a'
+            if await first_match(page, url_selector) is not None:
+                base["external_url"] = await safe_attr(page, url_selector, "href")
+                base["has_url"] = 1
 
-            # ----------------------------------------------------------------
-            # 7. Tweets (up to 6)
-            # ----------------------------------------------------------------
+            # Tweets (up to 6)
             try:
                 tweet_els = page.locator('article[data-testid="tweet"]')
                 t_count = await tweet_els.count()
@@ -253,8 +210,8 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
                 if posts:
                     base["posts"] = posts
                     base["post_count"] = max(base["post_count"], len(posts))
-            except Exception:
-                pass
+            except PlaywrightError as e:
+                logger.debug("tweet extraction failed for @%s: %s", handle, e)
 
             await browser.close()
 
@@ -267,3 +224,8 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
         f"display_name={base['display_name']}"
     )
     return base
+
+
+class TwitterScraper(ProfileScraper):
+    async def _scrape(self, url: str, handle: str) -> Dict[str, Any]:
+        return await scrape_twitter(url, handle)

@@ -1,6 +1,7 @@
 import sys
 import os
 import io
+import logging
 import pandas as pd
 import numpy as np
 from contextlib import asynccontextmanager
@@ -19,8 +20,14 @@ from backend.scoring import ScoringError, score_account
 from backend.report_generator import build_pdf_report
 from backend.session_manager import get_all_session_status, save_session, revoke_session, parse_and_import_session
 from fastapi.responses import StreamingResponse
+from backend.content_analyser import analyze_multimodal_content
+from backend.network_analyser import analyze_profile_network
+from backend.osint_scraper import scrape_profile_data
+from backend.playwright_scraper import scrape_with_playwright
 from backend.cases import router as cases_router, create_tables
 from backend.seed_cases import seed_cases
+
+logger = logging.getLogger("api")
 
 
 @asynccontextmanager
@@ -112,124 +119,114 @@ def export_report(payload: ReportRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate report: {str(e)}")
 
+_SCRAPED_FEATURES = ("followers", "following", "post_count", "has_profile_pic", "bio_length")
+_NON_MODEL_FIELDS = (
+    "username", "platform", "bio", "posts", "avatar_url",
+    "external_url", "scraper_engine", "scrape_success", "display_name",
+)
+
+
+async def _scrape_profile(url: str) -> tuple[dict, dict]:
+    """Scrape the profile. Returns (playwright_data, features); OSINT fills in only
+    when Playwright could not read the real DOM."""
+    try:
+        playwright_data = await scrape_with_playwright(url)
+    except Exception as e:
+        logger.warning("Playwright scrape notice: %s", e)
+        playwright_data = {}
+
+    osint_features = {}
+    if not playwright_data.get("scrape_success", False):
+        try:
+            osint_features = scrape_profile_data(url)
+        except Exception:
+            osint_features = {}
+
+    features = {
+        **osint_features,
+        **{k: v for k, v in playwright_data.items() if k in _SCRAPED_FEATURES and v is not None},
+    }
+    features["username"] = playwright_data.get("username") or osint_features.get("username", "unknown_user")
+    features["platform"] = playwright_data.get("platform") or osint_features.get("platform", "auto")
+    return playwright_data, features
+
+
+def _fused_risk(tabular_score: float, content_score: float) -> float:
+    """60/40 style blend: the more threatening the content, the more it dominates."""
+    if content_score >= 60:
+        return round(max(tabular_score, (tabular_score * 0.40) + (content_score * 0.60)), 2)
+    if content_score >= 35:
+        return round((tabular_score * 0.50) + (content_score * 0.50), 2)
+    return round((tabular_score * 0.70) + (content_score * 0.30), 2)
+
+
+def _fuse_content(result: dict, playwright_data: dict, features: dict) -> None:
+    """Run the multimodal content analysis and fold it into the tabular `result` in place."""
+    username = features["username"]
+    bio_text = playwright_data.get("bio") or ""
+    external_url = playwright_data.get("external_url")
+    posts = playwright_data.get("posts", [])
+    avatar_url = playwright_data.get("avatar_url")
+
+    content_analysis = analyze_multimodal_content(
+        bio=bio_text,
+        external_url=external_url,
+        posts=posts,
+        avatar_url=avatar_url,
+        username=username,
+        display_name=playwright_data.get("display_name"),
+        followers=features.get("followers", 0),
+        post_count=features.get("post_count", 0),
+    )
+
+    unified_risk = _fused_risk(result["risk_score"], content_analysis["content_risk_score"])
+
+    result["content_analysis"] = content_analysis
+    result["posts"] = posts
+    result["avatar_url"] = avatar_url
+    result["bio"] = bio_text
+    result["external_url"] = external_url
+    result["multimodal_risk_score"] = unified_risk
+    result["risk_score"] = unified_risk
+
+    if unified_risk >= 65.0:
+        result["classification"] = "FAKE"
+        dyn_conf = unified_risk / 100.0
+    elif unified_risk >= 35.0:
+        result["classification"] = "SUSPICIOUS"
+        dyn_conf = 0.50 + abs(unified_risk / 100.0 - 0.50)
+    else:
+        result["classification"] = "REAL"
+        dyn_conf = 1.0 - unified_risk / 100.0
+    result["confidence"] = float(round(float(np.clip(dyn_conf, 0.51, 0.9999)), 4))
+
+    # Prepend content/threat forensic reasons if any threats detected
+    for forensic in reversed(content_analysis.get("forensic_reasons", [])):
+        if "authentic" not in forensic.lower() and forensic not in result["reasons"]:
+            result["reasons"].insert(0, f"Threat Forensics: {forensic}")
+
+
 @app.post("/analyze/url")
 async def analyze_url(payload: UrlRequest):
     try:
-        from backend.playwright_scraper import scrape_with_playwright
-        from backend.content_analyser import analyze_multimodal_content
-        from backend.osint_scraper import scrape_profile_data
-        from backend.network_analyser import analyze_profile_network
-        
-        # 1. Execute Playwright Headless Scraping for rich media, captions, and bio
-        playwright_data = {}
+        playwright_data, features = await _scrape_profile(payload.url)
+
+        model_input = {k: v for k, v in features.items() if k not in _NON_MODEL_FIELDS}
         try:
-            playwright_data = await scrape_with_playwright(payload.url)
-        except Exception as pe:
-            print(f"Playwright scrape notice: {pe}")
-            playwright_data = {}
-
-        # 2. Extract Tabular Metrics — only hit OSINT if Playwright didn't successfully scrape
-        # scrape_success=True means the scraper got real DOM data; False = fallback/blocked
-        playwright_scrape_success = bool(playwright_data.get("scrape_success", False))
-
-        if not playwright_scrape_success:
-            try:
-                osint_features = scrape_profile_data(payload.url)
-            except Exception:
-                osint_features = {}
-        else:
-            osint_features = {}
-
-        username = playwright_data.get("username") or osint_features.get("username", "unknown_user")
-        platform = playwright_data.get("platform") or osint_features.get("platform", "auto")
-        display_name = playwright_data.get("display_name")
-
-        features = {**osint_features, **{k: v for k, v in playwright_data.items() if k in ['followers', 'following', 'post_count', 'has_profile_pic', 'bio_length'] and v is not None}}
-        features["username"] = username
-        features["platform"] = platform
-
-        # 3. Run XGBoost Machine Learning Tabular Prediction
-        predict_input = {k: v for k, v in features.items() if k not in [
-            "username", "platform", "bio", "posts", "avatar_url",
-            "external_url", "scraper_engine", "scrape_success", "display_name"
-        ]}
-        try:
-            result = score_account({**predict_input, "platform": platform})
+            result = score_account({**model_input, "platform": features["platform"]})
         except ScoringError as e:
             raise HTTPException(status_code=500, detail=str(e))
-        result["username"] = username
-        result["display_name"] = display_name
+
+        result["username"] = features["username"]
+        result["display_name"] = playwright_data.get("display_name")
         result["raw_features"] = features
-        
-        # 4. Run Multimodal NLP, Phishing & Caption Similarity Analysis
-        bio_text = playwright_data.get("bio") or ""
-        external_url = playwright_data.get("external_url")
-        posts = playwright_data.get("posts", [])
-        avatar_url = playwright_data.get("avatar_url")
 
-        content_analysis = analyze_multimodal_content(
-            bio=bio_text,
-            external_url=external_url,
-            posts=posts,
-            avatar_url=avatar_url,
-            username=username,
-            display_name=playwright_data.get("display_name"),
-            followers=features.get("followers", 0),
-            post_count=features.get("post_count", 0)
-        )
+        _fuse_content(result, playwright_data, features)
 
-        # 5. Compute Unified Multimodal Intelligence Risk Score (60% Tabular ML + 40% Multimodal NLP/Threat)
-        tabular_score = result["risk_score"]
-        content_score = content_analysis["content_risk_score"]
-        
-        # If content threat is critical/elevated, weight content threat strongly
-        if content_score >= 60:
-            unified_risk = round(max(tabular_score, (tabular_score * 0.40) + (content_score * 0.60)), 2)
-        elif content_score >= 35:
-            unified_risk = round((tabular_score * 0.50) + (content_score * 0.50), 2)
-        else:
-            unified_risk = round((tabular_score * 0.70) + (content_score * 0.30), 2)
-
-        result["content_analysis"] = content_analysis
-        result["posts"] = posts
-        result["avatar_url"] = avatar_url
-        result["bio"] = bio_text
-        result["external_url"] = external_url
-        result["multimodal_risk_score"] = unified_risk
-        result["risk_score"] = unified_risk
-
-        # Adjust classification according to fused multimodal risk
-        if unified_risk >= 65.0:
-            result["classification"] = "FAKE"
-        elif unified_risk >= 35.0:
-            result["classification"] = "SUSPICIOUS"
-        else:
-            result["classification"] = "REAL"
-
-        # Dynamically calculate confidence from the unified risk score
-        unified_prob = float(unified_risk) / 100.0
-        if result["classification"] == "FAKE":
-            dyn_conf = unified_prob
-        elif result["classification"] == "REAL":
-            dyn_conf = 1.0 - unified_prob
-        else:
-            dyn_conf = 0.50 + abs(unified_prob - 0.50)
-
-        result["confidence"] = float(round(float(np.clip(dyn_conf, 0.51, 0.9999)), 4))
-
-        # Prepend content/threat forensic reasons if any threats detected
-        for forensic in reversed(content_analysis.get("forensic_reasons", [])):
-            if "authentic" not in forensic.lower() and forensic not in result["reasons"]:
-                result["reasons"].insert(0, f"Threat Forensics: {forensic}")
-
-        # 6. Add Coordinated Network Graph
         result["network_graph"] = analyze_profile_network(
-            username, 
-            result["platform"], 
-            result["risk_score"]
+            features["username"], result["platform"], result["risk_score"]
         )
         return result
-
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 

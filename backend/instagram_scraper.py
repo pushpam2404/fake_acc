@@ -33,6 +33,7 @@ try:
 except ImportError:
     async_playwright = None
 
+from backend.scraper_base import ProfileScraper, first_match, safe_attr, safe_text, PlaywrightError
 from backend.session_manager import get_session_path, extract_instagram_session_id
 
 logger = logging.getLogger("InstagramScraper")
@@ -131,8 +132,8 @@ async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[s
             try:
                 await page.keyboard.press("Escape")
                 await page.wait_for_timeout(300)
-            except Exception:
-                pass
+            except PlaywrightError as e:
+                logger.debug("Escape press failed: %s", e)
 
             html = await page.content()
             if _is_login_wall(html) and not session_path:
@@ -140,106 +141,76 @@ async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[s
                 await browser.close()
                 return result
 
-            # ----------------------------------------------------------------
-            # Parse og: meta and meta description (most reliable across layouts)
-            # ----------------------------------------------------------------
-            try:
-                og_title = await page.locator('meta[property="og:title"]').first.get_attribute("content")
-                if og_title:
-                    # og:title format: "Username (@handle) • Instagram"
-                    name_match = re.match(r"^(.+?)\s*\(@", og_title)
-                    if name_match:
-                        result["display_name"] = name_match.group(1).strip()
-                    else:
-                        result["display_name"] = og_title.replace("• Instagram", "").strip()
-            except Exception:
-                pass
+            # og: meta and meta description are the most reliable across layouts
+            og_title = await safe_attr(page, 'meta[property="og:title"]', "content")
+            if og_title:
+                # og:title format: "Username (@handle) • Instagram"
+                name_match = re.match(r"^(.+?)\s*\(@", og_title)
+                if name_match:
+                    result["display_name"] = name_match.group(1).strip()
+                else:
+                    result["display_name"] = og_title.replace("• Instagram", "").strip()
 
-            try:
-                meta_desc = await page.locator(
-                    'meta[name="description"], meta[property="og:description"]'
-                ).first.get_attribute("content")
-                if meta_desc:
-                    # "N Followers, N Following, N Posts — See Instagram photos..."
-                    m = re.search(
-                        r"([\d,\.KkMm]+)\s*Followers?,\s*([\d,\.KkMm]+)\s*Following,\s*([\d,\.KkMm]+)\s*Posts?",
-                        meta_desc,
-                    )
-                    if m:
-                        result["followers"] = _parse_count(m.group(1))
-                        result["following"] = _parse_count(m.group(2))
-                        result["post_count"] = _parse_count(m.group(3))
+            meta_desc = await safe_attr(
+                page, 'meta[name="description"], meta[property="og:description"]', "content"
+            )
+            if meta_desc:
+                # "N Followers, N Following, N Posts — See Instagram photos..."
+                m = re.search(
+                    r"([\d,\.KkMm]+)\s*Followers?,\s*([\d,\.KkMm]+)\s*Following,\s*([\d,\.KkMm]+)\s*Posts?",
+                    meta_desc,
+                )
+                if m:
+                    result["followers"] = _parse_count(m.group(1))
+                    result["following"] = _parse_count(m.group(2))
+                    result["post_count"] = _parse_count(m.group(3))
+                    result["scrape_success"] = True
+                # Also extract bio text (everything after " — ")
+                if " — " in meta_desc:
+                    bio_part = meta_desc.split(" — ", 1)[1]
+                    if len(bio_part) > 5:
+                        result["bio"] = bio_part
+                        result["bio_length"] = len(bio_part)
                         result["scrape_success"] = True
-                    # Also extract bio text (everything after " — ")
-                    if " — " in meta_desc:
-                        bio_part = meta_desc.split(" — ", 1)[1]
-                        if len(bio_part) > 5:
-                            result["bio"] = bio_part
-                            result["bio_length"] = len(bio_part)
-                            result["scrape_success"] = True
-            except Exception:
-                pass
 
-            # ----------------------------------------------------------------
             # DOM bio (more complete than meta description)
-            # ----------------------------------------------------------------
             for bio_sel in [
                 'header section div._aa_c',
                 'header div[dir="auto"]',
                 'section > div > span[dir="auto"]',
                 'header section span._ap3a',
             ]:
-                try:
-                    el = page.locator(bio_sel).first
-                    if await el.count() > 0:
-                        text = await el.inner_text()
-                        if len(text.strip()) > 5:
-                            result["bio"] = text.strip()
-                            result["bio_length"] = len(text.strip())
-                            result["scrape_success"] = True
-                            break
-                except Exception:
-                    continue
+                text = await safe_text(page, bio_sel)
+                if text is not None and len(text.strip()) > 5:
+                    result["bio"] = text.strip()
+                    result["bio_length"] = len(text.strip())
+                    result["scrape_success"] = True
+                    break
 
-            # ----------------------------------------------------------------
             # External URL
-            # ----------------------------------------------------------------
             for link_sel in [
                 'header a[href*="l.instagram.com"]',
                 'header a[target="_blank"]',
                 'header a[href*="t.me"]',
             ]:
-                try:
-                    el = page.locator(link_sel).first
-                    if await el.count() > 0:
-                        href = await el.get_attribute("href") or ""
-                        result["external_url"] = _decode_instagram_redirect(href)
-                        break
-                except Exception:
-                    continue
+                if await first_match(page, link_sel) is not None:
+                    href = await safe_attr(page, link_sel, "href") or ""
+                    result["external_url"] = _decode_instagram_redirect(href)
+                    break
 
-            # ----------------------------------------------------------------
             # Avatar
-            # ----------------------------------------------------------------
             for av_sel in [
                 'img[alt*="profile picture"]',
                 'img[alt*="avatar"]',
                 'header img',
             ]:
-                try:
-                    el = page.locator(av_sel).first
-                    if await el.count() > 0:
-                        src = await el.get_attribute("src")
-                        if src:
-                            result["avatar_url"] = src
-                            result["has_profile_pic"] = 1
-                            break
-                except Exception:
-                    continue
+                src = await safe_attr(page, av_sel, "src")
+                if src:
+                    result["avatar_url"] = src
+                    result["has_profile_pic"] = 1
+                    break
 
-            # ----------------------------------------------------------------
             # Post grid
-            # ----------------------------------------------------------------
             try:
                 img_locators = page.locator(
                     'a[href^="/p/"] img, a[href^="/reel/"] img, div._aagv img, article img'
@@ -261,8 +232,8 @@ async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[s
                         })
                 if posts:
                     result["posts"] = posts
-            except Exception:
-                pass
+            except PlaywrightError as e:
+                logger.debug("post grid extraction failed for @%s: %s", handle, e)
 
             await browser.close()
 
@@ -365,3 +336,8 @@ async def scrape_instagram(url: str, handle: str) -> Dict[str, Any]:
         f"display_name={base['display_name']}"
     )
     return base
+
+
+class InstagramScraper(ProfileScraper):
+    async def _scrape(self, url: str, handle: str) -> Dict[str, Any]:
+        return await scrape_instagram(url, handle)

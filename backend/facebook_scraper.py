@@ -25,6 +25,7 @@ try:
 except ImportError:
     async_playwright = None
 
+from backend.scraper_base import ProfileScraper
 from backend.session_manager import get_session_path
 
 logger = logging.getLogger("FacebookScraper")
@@ -285,3 +286,8 @@ async def scrape_facebook(url: str, handle: str) -> Dict[str, Any]:
         f"display_name={base['display_name']}"
     )
     return base
+
+
+class FacebookScraper(ProfileScraper):
+    async def _scrape(self, url: str, handle: str) -> Dict[str, Any]:
+        return await scrape_facebook(url, handle)

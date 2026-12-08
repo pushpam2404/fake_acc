@@ -7,7 +7,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'react/set-state-in-effect': 'off',
     'typescript/array-type': 'off',
     'typescript/consistent-type-imports': 'off',
     'typescript/no-floating-promises': 'off',
@@ -24,5 +23,10 @@ export default defineConfig({
   // The preset re-enables this for TS files, so turn it off there too.
   overrides: [
     { files: ['**/*.ts', '**/*.tsx'], rules: { 'typescript/no-floating-promises': 'off' } },
+    // Standard React 18 mount-fetch / prop-reset effects (no React Compiler).
+    {
+      files: ['src/EscalationView.tsx', 'src/NetworkGraph.tsx', 'src/SessionManager.tsx'],
+      rules: { 'react/set-state-in-effect': 'off' },
+    },
   ],
 });

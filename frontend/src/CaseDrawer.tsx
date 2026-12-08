@@ -25,7 +25,7 @@ export function CaseDrawer({
   const nextStatus = NEXT_STATUS[caseItem.status];
 
   const handleAdvanceStatus = async () => {
-    if (!nextStatus || updating) {return;}
+    if (!nextStatus || updating) { return; }
     setUpdating(true);
     try {
       const updated = await updateCaseStatus(caseItem.id, nextStatus, reviewedBy || undefined);
@@ -39,7 +39,7 @@ export function CaseDrawer({
   };
 
   const handleGenerateReport = async () => {
-    if (generatingReport) {return;}
+    if (generatingReport) { return; }
     setGeneratingReport(true);
     try {
       const r = await getCaseReport(caseItem.id);

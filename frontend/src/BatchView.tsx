@@ -13,8 +13,8 @@ const RISK_COLOR = (score: number) =>
   score >= 65 ? '#b4232a' : score >= 35 ? '#9a5b06' : '#1f7a45';
 
 const CLASSIFICATION_ICON = (cls: string) => {
-  if (cls === 'FAKE') {return <XCircle size={14} color="#b4232a" />;}
-  if (cls === 'SUSPICIOUS') {return <AlertTriangle size={14} color="#9a5b06" />;}
+  if (cls === 'FAKE') { return <XCircle size={14} color="#b4232a" />; }
+  if (cls === 'SUSPICIOUS') { return <AlertTriangle size={14} color="#9a5b06" />; }
   return <CheckCircle2 size={14} color="#1f7a45" />;
 };
 
@@ -55,7 +55,7 @@ function DropZone({ onFile }: { onFile: (f: File) => void }) {
     e.preventDefault();
     setDragging(false);
     const file = e.dataTransfer.files[0];
-    if (file && file.name.endsWith('.csv')) {onFile(file);}
+    if (file && file.name.endsWith('.csv')) { onFile(file); }
   };
 
   return (
@@ -238,7 +238,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
   };
 
   const handleAnalyze = useCallback(async () => {
-    if (!file || loadingRef.current) {return;}
+    if (!file || loadingRef.current) { return; }
     loadingRef.current = true;
     setLoading(true);
     setError(null);

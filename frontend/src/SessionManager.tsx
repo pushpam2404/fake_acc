@@ -48,7 +48,7 @@ const PLATFORM_META: Record<Platform, {
 };
 
 function formatDate(iso: string | null): string {
-  if (!iso) {return 'Never';}
+  if (!iso) { return 'Never'; }
   try {
     return new Date(iso).toLocaleDateString('en-IN', {
       day: 'numeric', month: 'short', year: 'numeric',
@@ -78,7 +78,7 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
 
   const handleImportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!importText.trim()) {return;}
+    if (!importText.trim()) { return; }
     setIsImporting(true);
     try {
       await onImport(platform, importText.trim());
@@ -316,7 +316,7 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
   const loadStatus = useCallback(async () => {
     try {
       const s = await getSessionStatus();
-      if (s) {setStatus(s);}
+      if (s) { setStatus(s); }
     } catch {
       // Backend may be offline or unreachable on remote hosting
     } finally {

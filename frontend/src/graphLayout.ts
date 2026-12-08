@@ -185,9 +185,9 @@ export function relaxStep(prev: Node[], edges: Edge[], draggingId: string | null
 }
 
 export const getNodeColor = (risk: number, type: string) => {
-  if (type === 'target') {return '#6f675c';} // Violet for target subject
-  if (risk > 70) {return '#b4232a';} // Crimson Red for confirmed bots
-  if (risk >= 30) {return '#9a5b06';} // Amber for suspicious nodes
+  if (type === 'target') { return '#6f675c'; } // Violet for target subject
+  if (risk > 70) { return '#b4232a'; } // Crimson Red for confirmed bots
+  if (risk >= 30) { return '#9a5b06'; } // Amber for suspicious nodes
   return '#1f7a45'; // Emerald Green for genuine humans
 };
 

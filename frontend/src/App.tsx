@@ -59,7 +59,7 @@ export default function App() {
   };
 
   const handleAnalyze = async () => {
-    if (loading) {return;} // Prevent double click mid-request
+    if (loading) { return; } // Prevent double click mid-request
     setLoading(true);
     setError(null);
     setResult(null);
@@ -86,7 +86,7 @@ export default function App() {
   };
 
   const handleAnalyzeUrl = async () => {
-    if (!profileUrl.trim()) {return;}
+    if (!profileUrl.trim()) { return; }
     setScraping(true);
     setError(null);
     setResult(null);
@@ -109,7 +109,7 @@ export default function App() {
   };
 
   const handleDownloadReport = async () => {
-    if (!result) {return;}
+    if (!result) { return; }
     try {
       const username = result.username || formData.username || 'target_profile';
       const blob = await downloadReport(username, formData, result);
@@ -128,8 +128,8 @@ export default function App() {
   };
 
   const handleEscalate = async () => {
-    if (!result || escalateLoading) {return;}
-    if (result.classification !== 'FAKE' && result.classification !== 'SUSPICIOUS') {return;}
+    if (!result || escalateLoading) { return; }
+    if (result.classification !== 'FAKE' && result.classification !== 'SUSPICIOUS') { return; }
     setEscalateLoading(true);
     try {
       const platform: 'twitter' | 'meta' =

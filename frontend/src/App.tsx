@@ -72,7 +72,6 @@ export default function App() {
       const res = await analyzeAccount(payload);
       setResult(res);
     } catch (err) {
-      console.error(err);
       setError(errMsg(err, 'Failed to connect to backend API server at http://localhost:8000/analyze'));
     } finally {
       setLoading(false);
@@ -101,7 +100,6 @@ export default function App() {
         }
       }
     } catch (err) {
-      console.error(err);
       setError(errMsg(err, 'Failed to scan profile URL. The server may be offline or rate-limited.'));
     } finally {
       setScraping(false);
@@ -121,8 +119,7 @@ export default function App() {
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(blobUrl);
-    } catch (err) {
-      console.error(err);
+    } catch {
       setError('Failed to export forensic report PDF.');
     }
   };

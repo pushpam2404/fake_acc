@@ -18,8 +18,8 @@ export interface Edge {
 }
 
 export interface GraphData {
-  nodes: Node[];
-  edges: Edge[];
+  nodes: Array<Node>;
+  edges: Array<Edge>;
   density?: number;
   clique_count?: number;
 }
@@ -30,12 +30,12 @@ const CENTER_X = CANVAS_WIDTH / 2;
 const CENTER_Y = CANVAS_HEIGHT / 2;
 
 /** Place the target in the middle, orbit the rest around it, then relax overlaps and edge springs. */
-export function layoutNodes(data: GraphData): Node[] {
+export function layoutNodes(data: GraphData): Array<Node> {
   const rawNodes = [...data.nodes];
   const targetIdx = rawNodes.findIndex((n) => n.type === 'target');
   const otherNodes = rawNodes.filter((_, idx) => idx !== targetIdx);
 
-  const initializedNodes: Node[] = [];
+  const initializedNodes: Array<Node> = [];
 
   // Target node at center
   if (targetIdx !== -1) {
@@ -128,7 +128,7 @@ export function layoutNodes(data: GraphData): Node[] {
 }
 
 /** One auto-arrange tick: push overlapping nodes apart and pull linked ones toward a rest length. */
-export function relaxStep(prev: Node[], edges: Edge[], draggingId: string | null): Node[] {
+export function relaxStep(prev: Array<Node>, edges: Array<Edge>, draggingId: string | null): Array<Node> {
   const next = prev.map((n) => ({ ...n }));
 
   for (let i = 0; i < next.length; i++) {

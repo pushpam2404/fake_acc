@@ -6,8 +6,8 @@ const CENTER_Y = CANVAS_HEIGHT / 2;
 
 interface GraphSceneProps {
   svgRef: React.RefObject<SVGSVGElement>;
-  nodes: Node[];
-  edges: Edge[];
+  nodes: Array<Node>;
+  edges: Array<Edge>;
   hoveredEdge: Edge | null;
   hoveredNode: Node | null;
   selectedNode: Node | null;

@@ -431,7 +431,7 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          {(['twitter', 'instagram', 'facebook'] as Platform[]).map((platform) => (
+          {(['twitter', 'instagram', 'facebook'] as Array<Platform>).map((platform) => (
             <PlatformCard
               key={platform}
               platform={platform}

@@ -4,7 +4,7 @@ import { ContentAnalysis, PostMediaItem } from './types';
 
 interface MediaAuditViewProps {
   contentAnalysis?: ContentAnalysis;
-  posts?: PostMediaItem[];
+  posts?: Array<PostMediaItem>;
   avatarUrl?: string;
   bio?: string;
   externalUrl?: string;

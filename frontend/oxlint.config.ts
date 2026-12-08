@@ -7,7 +7,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'typescript/array-type': 'off',
     'typescript/consistent-type-imports': 'off',
     'typescript/no-floating-promises': 'off',
     'typescript/no-misused-promises': 'off',

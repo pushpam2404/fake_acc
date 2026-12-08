@@ -20,10 +20,10 @@ export function errMsg(e: unknown, fallback: string): string {
   return fallback;
 }
 
-export async function analyzeCsv(file: File): Promise<BatchResult[]> {
+export async function analyzeCsv(file: File): Promise<Array<BatchResult>> {
   const form = new FormData();
   form.append("file", file);
-  const res = await api.post<{ results: BatchResult[] }>("/analyze/batch/csv", form, {
+  const res = await api.post<{ results: Array<BatchResult> }>("/analyze/batch/csv", form, {
     headers: { "Content-Type": "multipart/form-data" },
     timeout: 60_000,
   });
@@ -99,8 +99,8 @@ export async function importSession(
 
 // ── Case Management (Escalation Module) ─────────────────────────────────────
 
-export async function getCases(): Promise<Case[]> {
-  const res = await api.get<Case[]>("/cases");
+export async function getCases(): Promise<Array<Case>> {
+  const res = await api.get<Array<Case>>("/cases");
   return res.data;
 }
 

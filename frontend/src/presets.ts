@@ -1,6 +1,6 @@
 import { PresetAccount } from "./types";
 
-export const PRESET_ACCOUNTS: PresetAccount[] = [
+export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   // --- TWITTER PRESETS ---
   {
     id: "tw_bot",

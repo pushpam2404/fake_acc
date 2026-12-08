@@ -3,7 +3,7 @@ import { CaseSummary, CaseStatus } from './types';
 
 // ── Status helpers ───────────────────────────────────────────────────────────
 
-export const STATUS_ORDER: CaseStatus[] = [
+export const STATUS_ORDER: Array<CaseStatus> = [
   'FLAGGED', 'UNDER_REVIEW', 'REPORT_SENT', 'TAKEDOWN_CONFIRMED',
 ];
 
@@ -40,7 +40,7 @@ export function formatDate(iso: string) {
 
 export interface Toast { id: number; message: string; type: 'success' | 'error' | 'info' }
 
-export function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
+export function ToastContainer({ toasts, onDismiss }: { toasts: Array<Toast>; onDismiss: (id: number) => void }) {
   return (
     <div style={{ position: 'fixed', bottom: '1.5rem', right: '1.5rem', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       {toasts.map(t => (

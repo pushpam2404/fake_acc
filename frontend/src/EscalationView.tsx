@@ -12,12 +12,12 @@ export function EscalationView({
 }: {
   onEscalationTabActive?: () => void;
 }) {
-  const [cases, setCases] = useState<Case[]>([]);
+  const [cases, setCases] = useState<Array<Case>>([]);
   const [summary, setSummary] = useState<CaseSummary | null>(null);
   const [loadingCases, setLoadingCases] = useState(true);
   const [loadingSummary, setLoadingSummary] = useState(true);
   const [selectedCase, setSelectedCase] = useState<Case | null>(null);
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [toasts, setToasts] = useState<Array<Toast>>([]);
   const [statusFilter, setStatusFilter] = useState<CaseStatus | 'ALL'>('ALL');
 
   const addToast = useCallback((message: string, type: Toast['type'] = 'info') => {

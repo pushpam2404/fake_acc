@@ -9,7 +9,7 @@ interface NetworkGraphProps {
 }
 
 export function NetworkGraph({ data }: NetworkGraphProps) {
-  const [nodes, setNodes] = useState<Node[]>([]);
+  const [nodes, setNodes] = useState<Array<Node>>([]);
   const [hoveredEdge, setHoveredEdge] = useState<Edge | null>(null);
   const [hoveredNode, setHoveredNode] = useState<Node | null>(null);
   const [selectedNode, setSelectedNode] = useState<Node | null>(null);

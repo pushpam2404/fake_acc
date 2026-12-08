@@ -31,7 +31,7 @@ export interface PostMediaItem {
 export interface ContentAnalysis {
   content_risk_score: number;
   phishing_threat_level: "LOW" | "MODERATE" | "ELEVATED" | "CRITICAL";
-  phishing_indicators: string[];
+  phishing_indicators: Array<string>;
   caption_similarity: {
     similarity_score: number;
     verdict: string;
@@ -45,7 +45,7 @@ export interface ContentAnalysis {
     flag?: string | null;
   };
   has_avatar: boolean;
-  forensic_reasons: string[];
+  forensic_reasons: Array<string>;
   posts_analyzed: number;
 }
 
@@ -54,13 +54,13 @@ export interface AnalyzeResponse {
   risk_score: number;
   classification: "REAL" | "SUSPICIOUS" | "FAKE";
   confidence: number;
-  reasons: string[];
+  reasons: Array<string>;
   username?: string;
   display_name?: string;
   raw_features?: AccountFeatures;
   network_graph?: GraphData;
   content_analysis?: ContentAnalysis;
-  posts?: PostMediaItem[];
+  posts?: Array<PostMediaItem>;
   avatar_url?: string;
   bio?: string;
   external_url?: string;
@@ -101,7 +101,7 @@ export interface Case {
   handle: string;
   risk_score: number;
   classification: 'FAKE' | 'SUSPICIOUS';
-  reasons: string[];
+  reasons: Array<string>;
   status: CaseStatus;
   created_at: string;   // ISO-8601
   updated_at: string;   // ISO-8601
@@ -123,7 +123,7 @@ export interface CaseReport {
   handle: string;
   risk_score: number;
   classification: string;
-  reasons: string[];
+  reasons: Array<string>;
   evidence_summary: string;
   legal_basis: string;
   generated_at: string;
@@ -135,7 +135,7 @@ export interface CaseCreate {
   handle: string;
   risk_score: number;
   classification: 'FAKE' | 'SUSPICIOUS';
-  reasons: string[];
+  reasons: Array<string>;
 }
 
 export interface BatchResult extends AnalyzeResponse {

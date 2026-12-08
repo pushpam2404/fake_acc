@@ -22,7 +22,7 @@ const CLASSIFICATION_ICON = (cls: string) => {
 
 interface Toast { id: number; message: string; type: 'success' | 'error' }
 
-function ToastBar({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: number) => void }) {
+function ToastBar({ toasts, onDismiss }: { toasts: Array<Toast>; onDismiss: (id: number) => void }) {
   return (
     <div style={{ position: 'fixed', bottom: '1.5rem', right: '1.5rem', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
       {toasts.map(t => (
@@ -218,10 +218,10 @@ function ResultRow({
 
 export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () => void }) {
   const [file, setFile] = useState<File | null>(null);
-  const [results, setResults] = useState<BatchResult[]>([]);
+  const [results, setResults] = useState<Array<BatchResult>>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [toasts, setToasts] = useState<Array<Toast>>([]);
   const loadingRef = useRef(false);
 
   const addToast = (message: string, type: Toast['type']) => {

@@ -47,7 +47,7 @@ export async function downloadReport(
   features: AccountFeatures,
   prediction: AnalyzeResponse
 ): Promise<Blob> {
-  const res = await api.post("/analyze/report", { username, features, prediction }, {
+  const res = await api.post<Blob>("/analyze/report", { username, features, prediction }, {
     responseType: "blob"
   });
   return res.data;
@@ -70,7 +70,7 @@ export async function captureSession(
 ): Promise<{ status: string; platform: string; cookies_saved: number; message: string }> {
   // Uses a separate axios instance with a 4-minute timeout
   // (user has up to 3 minutes to log in manually in the Chromium window)
-  const res = await axios.post(
+  const res = await axios.post<{ status: string; platform: string; cookies_saved: number; message: string }>(
     `${API_BASE}/session/capture`,
     { platform },
     {
@@ -84,7 +84,7 @@ export async function captureSession(
 export async function revokeSession(
   platform: "twitter" | "instagram" | "facebook"
 ): Promise<{ status: string; platform: string; message: string }> {
-  const res = await api.post("/session/revoke", { platform });
+  const res = await api.post<{ status: string; platform: string; message: string }>("/session/revoke", { platform });
   return res.data;
 }
 
@@ -92,7 +92,7 @@ export async function importSession(
   platform: "twitter" | "instagram" | "facebook",
   data: unknown
 ): Promise<{ status: string; platform: string; cookies_saved: number; message: string }> {
-  const res = await api.post("/session/import", { platform, data });
+  const res = await api.post<{ status: string; platform: string; cookies_saved: number; message: string }>("/session/import", { platform, data });
   return res.data;
 }
 

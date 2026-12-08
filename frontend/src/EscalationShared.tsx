@@ -106,7 +106,7 @@ export function SummaryStrip({ summary, loading }: { summary: CaseSummary | null
     { label: 'Reports sent', value: summary?.reports_sent ?? '—', note: 'to the agency' },
     {
       label: 'Time to takedown',
-      value: summary?.avg_time_to_takedown_hours != null ? `${summary.avg_time_to_takedown_hours.toFixed(1)} h` : '—',
+      value: typeof summary?.avg_time_to_takedown_hours === 'number' ? `${summary.avg_time_to_takedown_hours.toFixed(1)} h` : '—',
       note: 'average, confirmed cases',
     },
   ];

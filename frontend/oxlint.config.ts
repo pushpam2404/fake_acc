@@ -7,7 +7,6 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: cloudflare.ignorePatterns,
   rules: {
-    'eqeqeq': 'off',
     'no-console': 'off',
     'object-shorthand': 'off',
     'react/button-has-type': 'off',

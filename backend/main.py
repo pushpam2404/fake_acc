@@ -15,7 +15,7 @@ from backend.schemas import (
     AccountFeatures, AnalyzeResponse, BatchRequest, ReportRequest, UrlRequest,
     SessionCaptureRequest, SessionImportRequest, SessionStatusResponse, PlatformSessionInfo,
 )
-from models.predict import predict
+from backend.scoring import ScoringError, score_account
 from backend.report_generator import build_pdf_report
 from backend.session_manager import get_all_session_status, save_session, revoke_session, parse_and_import_session
 from fastapi.responses import StreamingResponse
@@ -50,32 +50,18 @@ app.add_middleware(
 # Include the escalation cases router
 app.include_router(cases_router)
 
-def sanitize_result(res: dict) -> dict:
-    """Safely converts numpy data types to standard Python primitives for JSON encoding."""
-    if "risk_score" in res:
-        res["risk_score"] = float(res["risk_score"])
-    if "confidence" in res:
-        res["confidence"] = float(res["confidence"])
-    return res
-
 @app.post("/analyze", response_model=AnalyzeResponse)
 def analyze(features: AccountFeatures):
     try:
-        # Filter out None values so predict auto-calculates missing ratios if needed
-        input_dict = {k: v for k, v in features.dict().items() if v is not None}
-        platform = input_dict.pop("platform", "auto")
-        username = input_dict.get("username", "suspect_profile")
-        
-        result = predict(input_dict, platform=platform)
-        
-        if "error" in result:
-            raise HTTPException(status_code=500, detail=result["error"])
-            
-        result = sanitize_result(result)
-        result["network_graph"] = None
-        return result
+        result = score_account(features.model_dump())
+    except ScoringError as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
+    result["network_graph"] = None
+    return result
 
 
 @app.post("/analyze/batch")
@@ -83,13 +69,7 @@ def analyze_batch(payload: BatchRequest):
     results = []
     for acc in payload.accounts:
         try:
-            input_dict = {k: v for k, v in acc.dict().items() if v is not None}
-            platform = input_dict.pop("platform", "auto")
-            res = predict(input_dict, platform=platform)
-            if "error" in res:
-                results.append({"error": res["error"]})
-            else:
-                results.append(sanitize_result(res))
+            results.append(score_account(acc.model_dump()))
         except Exception as e:
             results.append({"error": str(e)})
     return {"results": results}
@@ -109,15 +89,10 @@ async def analyze_batch_csv(file: UploadFile = File(...)):
             features = row.to_dict()
             account_id = features.pop("username", features.pop("account_id", "Unknown Account"))
             features.pop("is_fake", None)
+            features.pop("platform", None)
             
             try:
-                res = predict(features)
-                if "error" in res:
-                    results.append({"account_id": str(account_id), "error": res["error"]})
-                else:
-                    res = sanitize_result(res)
-                    res["account_id"] = str(account_id)
-                    results.append(res)
+                results.append({**score_account(features), "account_id": str(account_id)})
             except Exception as e:
                 results.append({"account_id": str(account_id), "error": str(e)})
                 
@@ -178,12 +153,10 @@ async def analyze_url(payload: UrlRequest):
             "username", "platform", "bio", "posts", "avatar_url",
             "external_url", "scraper_engine", "scrape_success", "display_name"
         ]}
-        result = predict(predict_input, platform=platform)
-        
-        if "error" in result:
-            raise HTTPException(status_code=500, detail=result["error"])
-            
-        result = sanitize_result(result)
+        try:
+            result = score_account({**predict_input, "platform": platform})
+        except ScoringError as e:
+            raise HTTPException(status_code=500, detail=str(e))
         result["username"] = username
         result["display_name"] = display_name
         result["raw_features"] = features

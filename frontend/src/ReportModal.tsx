@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, Copy, Check, BookOpen, Printer } from 'lucide-react';
-import type { CaseReport, CaseStatus } from './types';
+import type { CaseReport } from './types';
 import { STATUS_LABELS, formatDate } from './EscalationShared';
 
 // ── Report Modal ─────────────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ export function ReportModal({ report, onClose }: { report: CaseReport; onClose: 
               ['Platform', report.platform.toUpperCase()],
               ['Classification', report.classification],
               ['Risk score', `${report.risk_score.toFixed(2)} / 100`],
-              ['Status', STATUS_LABELS[report.status as CaseStatus] ?? report.status],
+              ['Status', Object.entries(STATUS_LABELS).find(([k]) => k === report.status)?.[1] ?? report.status],
             ].map(([label, val]) => (
               <div key={label} style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '6px', padding: '0.75rem 1rem' }}>
                 <div style={{ fontSize: '0.68rem', color: 'var(--text-muted)', fontWeight: 600, marginBottom: '4px' }}>{label}</div>

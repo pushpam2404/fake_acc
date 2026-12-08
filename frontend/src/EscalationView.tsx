@@ -98,7 +98,10 @@ export function EscalationView({
               className="form-input custom-select"
               style={{ margin: 0, fontSize: '0.78rem', padding: '0.4rem 2rem 0.4rem 0.75rem', width: 'auto' }}
               value={statusFilter}
-              onChange={e => setStatusFilter(e.target.value as CaseStatus | 'ALL')}
+              onChange={(e) => {
+                const match = STATUS_ORDER.find(s => s === e.target.value);
+                setStatusFilter(match ?? 'ALL');
+              }}
             >
               <option value="ALL">All statuses</option>
               {STATUS_ORDER.map(s => (

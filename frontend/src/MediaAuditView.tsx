@@ -123,7 +123,7 @@ export function MediaAuditView({
               flexShrink: 0,
             }}
             onError={(e) => {
-              (e.target as HTMLElement).style.display = 'none';
+              e.currentTarget.style.display = 'none';
             }}
           />
         ) : (
@@ -339,7 +339,7 @@ export function MediaAuditView({
                       objectFit: 'cover',
                     }}
                     onError={(e) => {
-                      (e.target as HTMLImageElement).src =
+                      e.currentTarget.src =
                         'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80';
                     }}
                   />

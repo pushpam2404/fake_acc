@@ -14,8 +14,10 @@ const api = axios.create({
 /** Readable message from a failed request: the API's `detail` if it sent one, else `fallback`. */
 export function errMsg(e: unknown, fallback: string): string {
   if (axios.isAxiosError(e)) {
-    const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail;
-    if (typeof detail === "string" && detail) { return detail; }
+    const data: unknown = e.response?.data;
+    if (typeof data === "object" && data !== null && "detail" in data && typeof data.detail === "string" && data.detail) {
+      return data.detail;
+    }
   }
   return fallback;
 }

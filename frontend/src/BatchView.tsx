@@ -254,13 +254,14 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
   }, [file]);
 
   const handleEscalate = useCallback(async (result: BatchResult) => {
+    if (result.classification !== 'FAKE' && result.classification !== 'SUSPICIOUS') { return; }
     const platform: 'twitter' | 'meta' =
       result.platform === 'twitter' ? 'twitter' : 'meta';
     const payload: CaseCreate = {
       platform,
       handle: result.account_id,
       risk_score: result.risk_score,
-      classification: result.classification as 'FAKE' | 'SUSPICIOUS',
+      classification: result.classification,
       reasons: result.reasons ?? [],
     };
     try {

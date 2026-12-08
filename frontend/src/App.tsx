@@ -96,7 +96,7 @@ export default function App() {
       if (res.raw_features) {
         setFormData(res.raw_features);
         if (res.platform === 'twitter' || res.platform === 'meta') {
-          setPlatform(res.platform as 'twitter' | 'meta');
+          setPlatform(res.platform);
         }
       }
     } catch (err) {
@@ -135,7 +135,7 @@ export default function App() {
         platform,
         handle: result.username || formData.username || 'unknown_handle',
         risk_score: result.risk_score,
-        classification: result.classification as 'FAKE' | 'SUSPICIOUS',
+        classification: result.classification,
         reasons: result.reasons ?? [],
       };
       await createCase(payload);

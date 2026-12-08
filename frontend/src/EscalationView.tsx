@@ -154,7 +154,7 @@ export function EscalationView({
               ) : filtered.length === 0 ? (
                 <tr>
                   <td colSpan={7} style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-                    No cases found{statusFilter !== 'ALL' ? ` with status "${STATUS_LABELS[statusFilter as CaseStatus]}"` : ''}.
+                    No cases found{statusFilter !== 'ALL' ? ` with status "${STATUS_LABELS[statusFilter]}"` : ''}.
                   </td>
                 </tr>
               ) : (

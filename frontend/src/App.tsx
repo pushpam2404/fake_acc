@@ -115,7 +115,7 @@ export default function App() {
       const a = document.createElement('a');
       a.href = blobUrl;
       a.download = `ITBP_Forensic_Report_${username}.pdf`;
-      document.body.appendChild(a);
+      document.body.append(a);
       a.click();
       document.body.removeChild(a);
       window.URL.revokeObjectURL(blobUrl);

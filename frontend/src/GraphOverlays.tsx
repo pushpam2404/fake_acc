@@ -17,7 +17,7 @@ export function EdgeTooltip({ edge }: { edge: Edge }) {
         top: '12px',
         left: '12px',
         background: 'rgba(31,27,22, 0.95)',
-        border: border,
+        border,
         borderRadius: '6px',
         padding: '8px 12px',
         fontSize: '0.75rem',

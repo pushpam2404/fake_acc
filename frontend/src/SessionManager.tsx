@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { SessionStatus, PlatformSessionInfo } from './types';
-import { getSessionStatus, captureSession, revokeSession, importSession } from './api';
+import { getSessionStatus, captureSession, revokeSession, importSession, errMsg } from './api';
 import { CheckCircle2, AlertTriangle, XCircle, Link, Unlink, RefreshCw, Shield, KeyRound, Check } from 'lucide-react';
 
 type Platform = 'twitter' | 'instagram' | 'facebook';
@@ -336,8 +336,8 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
       setMessage({ type: 'success', text: res.message });
       await loadStatus();
       onSessionChange?.();
-    } catch (err: any) {
-      const detail = err?.response?.data?.detail || err?.message || 'Unknown error';
+    } catch (err) {
+      const detail = errMsg(err, err instanceof Error && err.message ? err.message : 'Unknown error');
       setMessage({ type: 'error', text: `Failed to capture session: ${detail}` });
     } finally {
       setCapturingPlatform(null);
@@ -350,7 +350,7 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
       setMessage({ type: 'info', text: res.message });
       await loadStatus();
       onSessionChange?.();
-    } catch (err: any) {
+    } catch {
       setMessage({ type: 'error', text: 'Failed to disconnect session.' });
     }
   };
@@ -361,8 +361,8 @@ export function SessionManager({ onSessionChange }: SessionManagerProps) {
       setMessage({ type: 'success', text: res.message });
       await loadStatus();
       onSessionChange?.();
-    } catch (err: any) {
-      const detail = err?.response?.data?.detail || err?.message || 'Failed to import session';
+    } catch (err) {
+      const detail = errMsg(err, err instanceof Error && err.message ? err.message : 'Failed to import session');
       setMessage({ type: 'error', text: `Import failed: ${detail}` });
       throw err;
     }

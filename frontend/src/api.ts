@@ -1,5 +1,5 @@
 import axios from "axios";
-import { AccountFeatures, AnalyzeResponse, SessionStatus, Case, CaseSummary, CaseReport, CaseCreate, CaseStatus } from "./types";
+import { AccountFeatures, AnalyzeResponse, BatchResult, SessionStatus, Case, CaseSummary, CaseReport, CaseCreate, CaseStatus } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
 
@@ -10,6 +10,25 @@ export const api = axios.create({
   },
   timeout: 60000, // 60s default — URL scan may take time
 });
+
+/** Readable message from a failed request: the API's `detail` if it sent one, else `fallback`. */
+export function errMsg(e: unknown, fallback: string): string {
+  if (axios.isAxiosError(e)) {
+    const detail = (e.response?.data as { detail?: unknown } | undefined)?.detail;
+    if (typeof detail === "string" && detail) return detail;
+  }
+  return fallback;
+}
+
+export async function analyzeCsv(file: File): Promise<BatchResult[]> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await api.post<{ results: BatchResult[] }>("/analyze/batch/csv", form, {
+    headers: { "Content-Type": "multipart/form-data" },
+    timeout: 60_000,
+  });
+  return res.data.results;
+}
 
 export async function analyzeAccount(
   features: AccountFeatures
@@ -71,7 +90,7 @@ export async function revokeSession(
 
 export async function importSession(
   platform: "twitter" | "instagram" | "facebook",
-  data: any
+  data: unknown
 ): Promise<{ status: string; platform: string; cookies_saved: number; message: string }> {
   const res = await api.post("/session/import", { platform, data });
   return res.data;

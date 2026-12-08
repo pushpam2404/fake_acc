@@ -1,3 +1,4 @@
+import type { GraphData } from './graphLayout';
 export interface AccountFeatures {
   followers: number;
   following: number;
@@ -57,7 +58,7 @@ export interface AnalyzeResponse {
   username?: string;
   display_name?: string;
   raw_features?: AccountFeatures;
-  network_graph?: any;
+  network_graph?: GraphData;
   content_analysis?: ContentAnalysis;
   posts?: PostMediaItem[];
   avatar_url?: string;
@@ -135,4 +136,10 @@ export interface CaseCreate {
   risk_score: number;
   classification: 'FAKE' | 'SUSPICIOUS';
   reasons: string[];
+}
+
+export interface BatchResult extends AnalyzeResponse {
+  account_id: string;
+  error?: string;
+  escalated?: boolean;
 }

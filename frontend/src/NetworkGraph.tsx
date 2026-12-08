@@ -1,32 +1,11 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { ZoomIn, ZoomOut, RotateCcw, ShieldAlert, Cpu, Play, CheckCircle2, Move } from 'lucide-react';
-
-interface Node {
-  id: string;
-  label: string;
-  type: string;
-  role?: string;
-  risk_score: number;
-  centrality: number;
-  x: number;
-  y: number;
-  vx?: number;
-  vy?: number;
-}
-
-interface Edge {
-  source: string;
-  target: string;
-  reason: string;
-}
+import { ZoomIn, ZoomOut, RotateCcw, Cpu, Play, Move } from 'lucide-react';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, Edge, GraphData, Node, layoutNodes, relaxStep } from './graphLayout';
+import { GraphScene } from './GraphScene';
+import { EdgeTooltip, GraphLegend, NodeTooltip } from './GraphOverlays';
 
 interface NetworkGraphProps {
-  data: {
-    nodes: Node[];
-    edges: Edge[];
-    density?: number;
-    clique_count?: number;
-  };
+  data: GraphData;
 }
 
 export function NetworkGraph({ data }: NetworkGraphProps) {
@@ -44,8 +23,8 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
   const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const panStartRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
-  const width = 720;
-  const height = 460;
+  const width = CANVAS_WIDTH;
+  const height = CANVAS_HEIGHT;
   const centerX = width / 2;
   const centerY = height / 2;
 
@@ -62,106 +41,14 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
   }, [centerX, centerY]);
 
   // Initialize node constellation
+  // Initialize node constellation
   const initializeGraph = useCallback(() => {
     if (!data || !data.nodes || !data.nodes.length) return;
 
-    const rawNodes = [...data.nodes];
-    const targetIdx = rawNodes.findIndex((n) => n.type === 'target');
-    const otherNodes = rawNodes.filter((_, idx) => idx !== targetIdx);
-
-    const initializedNodes: Node[] = [];
-
-    // Target node at center
-    if (targetIdx !== -1) {
-      initializedNodes.push({
-        ...rawNodes[targetIdx],
-        x: centerX,
-        y: centerY,
-        vx: 0,
-        vy: 0,
-      });
-    }
-
-    // Distribute other nodes in an aesthetic orbit
-    const numOthers = otherNodes.length;
-    const baseRadius = 145;
-
-    otherNodes.forEach((node, i) => {
-      const angle = (i / numOthers) * 2 * Math.PI - Math.PI / 2;
-      const radialOffset = (i % 2 === 0 ? 25 : -25) + (node.centrality || 0) * 30;
-      const r = baseRadius + radialOffset;
-
-      initializedNodes.push({
-        ...node,
-        x: centerX + Math.cos(angle) * r,
-        y: centerY + Math.sin(angle) * r,
-        vx: 0,
-        vy: 0,
-      });
-    });
-
-    // Run initial physics relaxation
-    for (let iter = 0; iter < 70; iter++) {
-      for (let i = 0; i < initializedNodes.length; i++) {
-        for (let j = i + 1; j < initializedNodes.length; j++) {
-          const n1 = initializedNodes[i];
-          const n2 = initializedNodes[j];
-          const dx = n1.x - n2.x;
-          const dy = n1.y - n2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy) || 1.0;
-          const minDist = 100;
-
-          if (dist < minDist) {
-            const overlap = (minDist - dist) / dist;
-            const fx = dx * overlap * 0.45;
-            const fy = dy * overlap * 0.45;
-
-            if (n1.type !== 'target') {
-              n1.x += fx;
-              n1.y += fy;
-            }
-            if (n2.type !== 'target') {
-              n2.x -= fx;
-              n2.y -= fy;
-            }
-          }
-        }
-      }
-
-      data.edges.forEach((edge) => {
-        const s = initializedNodes.find((n) => n.id === edge.source);
-        const t = initializedNodes.find((n) => n.id === edge.target);
-        if (s && t) {
-          const dx = t.x - s.x;
-          const dy = t.y - s.y;
-          const dist = Math.sqrt(dx * dx + dy * dy) || 1.0;
-          const desiredDist = 135;
-          const spring = (dist - desiredDist) * 0.04;
-
-          const fx = (dx / dist) * spring;
-          const fy = (dy / dist) * spring;
-
-          if (s.type !== 'target') {
-            s.x += fx;
-            s.y += fy;
-          }
-          if (t.type !== 'target') {
-            t.x -= fx;
-            t.y -= fy;
-          }
-        }
-      });
-
-      initializedNodes.forEach((node) => {
-        node.x = Math.max(50, Math.min(width - 50, node.x));
-        node.y = Math.max(45, Math.min(height - 45, node.y));
-      });
-    }
-
-    setNodes(initializedNodes);
+    setNodes(layoutNodes(data));
     setPan({ x: 0, y: 0 });
     setZoom(1);
-  }, [data, centerX, centerY]);
+  }, [data]);
 
   useEffect(() => {
     initializeGraph();
@@ -169,62 +56,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
 
   // Smooth auto-arrange relaxation tick
   const runPhysicsTick = useCallback(() => {
-    setNodes((prev) => {
-      const next = prev.map((n) => ({ ...n }));
-      const draggingId = draggingNodeRef.current;
-
-      for (let i = 0; i < next.length; i++) {
-        for (let j = i + 1; j < next.length; j++) {
-          const n1 = next[i];
-          const n2 = next[j];
-          const dx = n1.x - n2.x;
-          const dy = n1.y - n2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy) || 1.0;
-          const minDist = 110;
-
-          if (dist < minDist) {
-            const overlap = (minDist - dist) / dist;
-            const fx = dx * overlap * 0.25;
-            const fy = dy * overlap * 0.25;
-
-            if (n1.id !== draggingId) {
-              n1.x = Math.max(45, Math.min(width - 45, n1.x + fx));
-              n1.y = Math.max(45, Math.min(height - 45, n1.y + fy));
-            }
-            if (n2.id !== draggingId) {
-              n2.x = Math.max(45, Math.min(width - 45, n2.x - fx));
-              n2.y = Math.max(45, Math.min(height - 45, n2.y - fy));
-            }
-          }
-        }
-      }
-
-      data.edges.forEach((edge) => {
-        const s = next.find((n) => n.id === edge.source);
-        const t = next.find((n) => n.id === edge.target);
-        if (s && t) {
-          const dx = t.x - s.x;
-          const dy = t.y - s.y;
-          const dist = Math.sqrt(dx * dx + dy * dy) || 1.0;
-          const desiredDist = 130;
-          const spring = (dist - desiredDist) * 0.025;
-
-          const fx = (dx / dist) * spring;
-          const fy = (dy / dist) * spring;
-
-          if (s.id !== draggingId) {
-            s.x = Math.max(45, Math.min(width - 45, s.x + fx));
-            s.y = Math.max(45, Math.min(height - 45, s.y + fy));
-          }
-          if (t.id !== draggingId) {
-            t.x = Math.max(45, Math.min(width - 45, t.x - fx));
-            t.y = Math.max(45, Math.min(height - 45, t.y - fy));
-          }
-        }
-      });
-
-      return next;
-    });
+    setNodes((prev) => relaxStep(prev, data.edges, draggingNodeRef.current));
   }, [data.edges]);
 
   const handleAutoArrange = () => {
@@ -323,23 +155,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
     setZoom((z) => Math.min(1.8, Math.max(0.6, z + delta)));
   };
 
-  const getNodeColor = (risk: number, type: string) => {
-    if (type === 'target') return '#6f675c'; // Violet for target subject
-    if (risk > 70) return '#b4232a'; // Crimson Red for confirmed bots
-    if (risk >= 30) return '#9a5b06'; // Amber for suspicious nodes
-    return '#1f7a45'; // Emerald Green for genuine humans
-  };
-
-  const getEdgeThreatLevel = (edge: Edge) => {
-    const reason = edge.reason.toLowerCase();
-    if (reason.includes('subnet') || reason.includes('honeypot') || reason.includes('fingerprint') || reason.includes('botnet') || reason.includes('retweet ring')) {
-      return 'CRITICAL';
-    }
-    if (reason.includes('high-frequency') || reason.includes('anomaly') || reason.includes('engagement circle') || reason.includes('promoter')) {
-      return 'SUSPICIOUS';
-    }
-    return 'ORGANIC';
-  };
+  const tooltipNode = hoveredNode || selectedNode;
 
   return (
     <div
@@ -481,294 +297,26 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
         onPointerDown={handlePointerDownCanvas}
         onWheel={handleWheel}
       >
-        <svg
-          ref={svgRef}
-          width="100%"
-          height="100%"
-          viewBox={`0 0 ${width} ${height}`}
-          style={{
-            transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-            transformOrigin: 'center center',
-            overflow: 'visible',
-            pointerEvents: 'auto',
-          }}
-        >
-          <defs>
-            <radialGradient id="radarGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="#6f675c" stopOpacity="0.12" />
-              <stop offset="60%" stopColor="#5e554a" stopOpacity="0.04" />
-              <stop offset="100%" stopColor="#6f675c" stopOpacity="0" />
-            </radialGradient>
-
-            <filter id="threatGlow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-
-            <filter id="targetAura" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="6" result="blur" />
-              <feMerge>
-                <feMergeNode in="blur" />
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          {/* Radar Circles */}
-          <circle cx={centerX} cy={centerY} r={75} fill="none" stroke="#2b2620" strokeWidth="1" strokeDasharray="3 3" />
-          <circle cx={centerX} cy={centerY} r={155} fill="none" stroke="#2b2620" strokeWidth="1" strokeDasharray="4 4" />
-          <circle cx={centerX} cy={centerY} r={230} fill="none" stroke="#1f1b16" strokeWidth="1" />
-          <circle cx={centerX} cy={centerY} r={155} fill="url(#radarGlow)" />
-
-          {/* Crosshair Center Lines */}
-          <line x1={centerX - 260} y1={centerY} x2={centerX + 260} y2={centerY} stroke="#2b2620" strokeWidth="0.8" opacity="0.3" />
-          <line x1={centerX} y1={centerY - 190} x2={centerX} y2={centerY + 190} stroke="#2b2620" strokeWidth="0.8" opacity="0.3" />
-
-          {/* Render Graph Edges */}
-          {data.edges.map((edge, idx) => {
-            const sourceNode = nodes.find((n) => n.id === edge.source);
-            const targetNode = nodes.find((n) => n.id === edge.target);
-
-            if (!sourceNode || !targetNode) return null;
-
-            const isHovered = hoveredEdge === edge;
-            const isHighlighted =
-              (hoveredNode && (hoveredNode.id === edge.source || hoveredNode.id === edge.target)) ||
-              (selectedNode && (selectedNode.id === edge.source || selectedNode.id === edge.target));
-
-            const threatLevel = getEdgeThreatLevel(edge);
-            const isCIB = threatLevel === 'CRITICAL';
-            const isOrganic = threatLevel === 'ORGANIC';
-
-            let strokeColor = '#3d362e';
-            if (isHovered) {
-              strokeColor = isOrganic ? '#5fbf8a' : isCIB ? '#f43f5e' : '#e0a640';
-            } else if (isHighlighted) {
-              strokeColor = isOrganic ? '#1f7a45' : isCIB ? '#b4232a' : '#9a5b06';
-            } else if (isCIB) {
-              strokeColor = 'rgba(180,35,42, 0.45)';
-            } else if (isOrganic) {
-              strokeColor = 'rgba(52, 211, 153, 0.25)';
-            }
-
-            return (
-              <g key={`edge-${idx}`}>
-                <line
-                  x1={sourceNode.x}
-                  y1={sourceNode.y}
-                  x2={targetNode.x}
-                  y2={targetNode.y}
-                  stroke={strokeColor}
-                  strokeWidth={isHovered ? 3.5 : isHighlighted ? 2.5 : isCIB ? 1.6 : 1.2}
-                  strokeDasharray={isCIB ? '4 3' : undefined}
-                  opacity={isHovered || isHighlighted ? 1 : 0.7}
-                  onMouseEnter={() => setHoveredEdge(edge)}
-                  onMouseLeave={() => setHoveredEdge(null)}
-                  style={{ cursor: 'pointer', transition: 'stroke 0.2s, stroke-width 0.2s' }}
-                />
-              </g>
-            );
-          })}
-
-          {/* Render Graph Nodes — Every node is draggable */}
-          {nodes.map((node) => {
-            const isTarget = node.type === 'target';
-            const radius = isTarget ? 16 : 10 + (node.centrality * 10);
-            const color = getNodeColor(node.risk_score, node.type);
-            const isHovered = hoveredNode?.id === node.id;
-            const isSelected = selectedNode?.id === node.id;
-            const isHighRisk = node.risk_score > 70;
-
-            return (
-              <g
-                key={`node-${node.id}`}
-                onPointerDown={(e) => handlePointerDownNode(e, node.id)}
-                onMouseEnter={() => setHoveredNode(node)}
-                onMouseLeave={() => setHoveredNode(null)}
-                style={{ cursor: 'grab' }}
-              >
-                {/* Outer animated halo for target node */}
-                {isTarget && (
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={radius + 9}
-                    fill="none"
-                    stroke="#6f675c"
-                    strokeWidth="1.5"
-                    opacity="0.5"
-                    strokeDasharray="4 3"
-                    style={{ animation: 'spin 12s linear infinite' }}
-                  />
-                )}
-
-                {/* Threat pulse halo for high-risk bot nodes */}
-                {isHighRisk && !isTarget && (
-                  <circle
-                    cx={node.x}
-                    cy={node.y}
-                    r={radius + 6}
-                    fill="none"
-                    stroke="#b4232a"
-                    strokeWidth="1.2"
-                    opacity="0.6"
-                  />
-                )}
-
-                {/* Primary Node Circle */}
-                <circle
-                  cx={node.x}
-                  cy={node.y}
-                  r={radius}
-                  fill={color}
-                  stroke={isSelected ? '#ffffff' : isHovered ? '#fdfbf7' : '#1f1b16'}
-                  strokeWidth={isSelected ? 3 : isHovered ? 2.5 : 2}
-                  filter={isTarget ? 'url(#targetAura)' : isHighRisk ? 'url(#threatGlow)' : undefined}
-                />
-
-                {/* Node Pill Label Backdrop */}
-                <rect
-                  x={node.x - (node.label.length * 3.3 + 9)}
-                  y={node.y + radius + 4}
-                  width={node.label.length * 6.6 + 18}
-                  height={16}
-                  rx={4}
-                  fill="rgba(31,27,22, 0.9)"
-                  stroke={isTarget ? '#6f675c' : isHighRisk ? '#b4232a' : '#3d362e'}
-                  strokeWidth={isTarget || isSelected ? '1' : '0.7'}
-                />
-
-                {/* Node Label Text */}
-                <text
-                  x={node.x}
-                  y={node.y + radius + 16}
-                  textAnchor="middle"
-                  fill="#fdfbf7"
-                  fontSize="8.5px"
-                  fontFamily="ui-monospace, monospace"
-                  fontWeight={isTarget ? '700' : '500'}
-                  style={{ pointerEvents: 'none', userSelect: 'none' }}
-                >
-                  {node.label}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+        <GraphScene
+          svgRef={svgRef}
+          nodes={nodes}
+          edges={data.edges}
+          hoveredEdge={hoveredEdge}
+          hoveredNode={hoveredNode}
+          selectedNode={selectedNode}
+          pan={pan}
+          zoom={zoom}
+          onHoverEdge={setHoveredEdge}
+          onHoverNode={setHoveredNode}
+          onNodePointerDown={handlePointerDownNode}
+        />
 
         {/* Hover/Selected Edge Tooltip Card — Positioned neatly at top-left so it never covers bottom nodes */}
-        {hoveredEdge && !hoveredNode && (
-          (() => {
-            const level = getEdgeThreatLevel(hoveredEdge);
-            const isOrganic = level === 'ORGANIC';
-            const isCritical = level === 'CRITICAL';
-
-            const border = isOrganic ? '1px solid #1f7a45' : isCritical ? '1px solid #b4232a' : '1px solid #9a5b06';
-            const badgeBg = isOrganic ? 'rgba(31,122,69, 0.25)' : isCritical ? 'rgba(180,35,42, 0.25)' : 'rgba(154,91,6, 0.25)';
-            const badgeColor = isOrganic ? '#86efac' : isCritical ? '#fca5a5' : '#fde68a';
-
-            return (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '12px',
-                  left: '12px',
-                  background: 'rgba(31,27,22, 0.95)',
-                  border: border,
-                  borderRadius: '6px',
-                  padding: '8px 12px',
-                  fontSize: '0.75rem',
-                  color: '#fdfbf7',
-                  boxShadow: '0 6px 16px rgba(0,0,0,0.6)',
-                  pointerEvents: 'none',
-                  maxWidth: '320px',
-                  backdropFilter: 'blur(4px)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', gap: '0.5rem' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                    {isOrganic ? <CheckCircle2 size={13} color="#5fbf8a" /> : <ShieldAlert size={13} color="#e5686d" />}
-                    <span style={{ fontWeight: 600, fontSize: '0.8rem' }}>
-                      @{hoveredEdge.source} ⟷ @{hoveredEdge.target}
-                    </span>
-                  </div>
-                  <span
-                    style={{
-                      fontSize: '0.62rem',
-                      padding: '1px 5px',
-                      borderRadius: '3px',
-                      background: badgeBg,
-                      color: badgeColor,
-                      fontWeight: 600,
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {level}
-                  </span>
-                </div>
-                <div style={{ color: '#d6cfc2', fontSize: '0.72rem', marginTop: '2px', lineHeight: 1.35 }}>
-                  Relation: <span style={{ color: '#ffffff', fontWeight: 600 }}>{hoveredEdge.reason}</span>
-                </div>
-              </div>
-            );
-          })()
-        )}
+        {hoveredEdge && !hoveredNode && <EdgeTooltip edge={hoveredEdge} />}
 
         {/* Hover / Selected Node Tooltip Card */}
-        {(hoveredNode || selectedNode) && (
-          (() => {
-            const n = hoveredNode || selectedNode;
-            if (!n) return null;
-            const isHigh = n.risk_score > 70;
-            const isMed = n.risk_score >= 30;
+        {tooltipNode && <NodeTooltip n={tooltipNode} />}
 
-            return (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '12px',
-                  left: '12px',
-                  background: 'rgba(31,27,22, 0.95)',
-                  border: `1px solid ${getNodeColor(n.risk_score, n.type)}`,
-                  borderRadius: '6px',
-                  padding: '8px 12px',
-                  fontSize: '0.75rem',
-                  color: '#fdfbf7',
-                  boxShadow: '0 6px 16px rgba(0,0,0,0.6)',
-                  pointerEvents: 'none',
-                  minWidth: '220px',
-                  backdropFilter: 'blur(4px)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '3px' }}>
-                  <b style={{ color: '#ffffff', fontSize: '0.85rem' }}>{n.label}</b>
-                  <span
-                    style={{
-                      fontSize: '0.65rem',
-                      padding: '1px 6px',
-                      borderRadius: '3px',
-                      background: isHigh ? 'rgba(180,35,42, 0.25)' : isMed ? 'rgba(154,91,6, 0.25)' : 'rgba(31,122,69, 0.25)',
-                      color: isHigh ? '#fca5a5' : isMed ? '#fde68a' : '#86efac',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {n.type.toUpperCase()}
-                  </span>
-                </div>
-                <div style={{ color: '#8a847a', fontSize: '0.7rem' }}>
-                  Role: <span style={{ color: '#e9e3d8', fontWeight: 500 }}>{n.role || 'Account'}</span>
-                </div>
-                <div style={{ display: 'flex', gap: '1rem', marginTop: '4px', fontSize: '0.7rem', color: '#d6cfc2' }}>
-                  <div>Risk: <b style={{ color: isHigh ? '#e5686d' : isMed ? '#e0a640' : '#5fbf8a' }}>{n.risk_score}%</b></div>
-                  <div>Centrality: <b className="mono">{n.centrality}</b></div>
-                </div>
-              </div>
-            );
-          })()
-        )}
 
         {/* Interaction Hint */}
         <div
@@ -788,35 +336,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
         </div>
       </div>
 
-      {/* Graph Legend */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '1.2rem',
-          justifyContent: 'center',
-          marginTop: '0.85rem',
-          fontSize: '0.72rem',
-          color: 'var(--text-secondary)',
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#6f675c' }} />
-          <span>Account under review</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#b4232a' }} />
-          <span>Likely bot or sock puppet</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#9a5b06' }} />
-          <span>Suspicious cluster</span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-          <div style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#1f7a45' }} />
-          <span>Likely real account</span>
-        </div>
-      </div>
+      <GraphLegend />
     </div>
   );
 }

@@ -1,13 +1,11 @@
 import React, { useState, useRef, useCallback } from 'react';
 import {
   UploadCloud, FileText, RotateCcw, AlertTriangle, CheckCircle2,
-  XCircle, Scale, ChevronDown, Download, Loader,
+  XCircle, Scale, ChevronDown, Loader,
 } from 'lucide-react';
-import axios from 'axios';
-import { createCase } from './api';
-import { AnalyzeResponse, CaseCreate } from './types';
+import { analyzeCsv, createCase, errMsg } from './api';
+import { BatchResult, CaseCreate } from './types';
 
-const API_BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8000';
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -19,12 +17,6 @@ const CLASSIFICATION_ICON = (cls: string) => {
   if (cls === 'SUSPICIOUS') return <AlertTriangle size={14} color="#9a5b06" />;
   return <CheckCircle2 size={14} color="#1f7a45" />;
 };
-
-interface BatchResult extends AnalyzeResponse {
-  account_id: string;
-  error?: string;
-  escalated?: boolean;
-}
 
 // ── Toast (lightweight, no deps) ─────────────────────────────────────────────
 
@@ -253,16 +245,9 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
     setResults([]);
 
     try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await axios.post<{ results: BatchResult[] }>(
-        `${API_BASE}/analyze/batch/csv`,
-        formData,
-        { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60_000 }
-      );
-      setResults(res.data.results);
-    } catch (e: any) {
-      setError(e?.response?.data?.detail ?? 'Failed to process CSV. Check the file format and try again.');
+      setResults(await analyzeCsv(file));
+    } catch (e) {
+      setError(errMsg(e, 'Failed to process CSV. Check the file format and try again.'));
     } finally {
       setLoading(false);
       loadingRef.current = false;
@@ -285,8 +270,8 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
         prev.map(r => r.account_id === result.account_id ? { ...r, escalated: true } : r)
       );
       addToast(`@${result.account_id} escalated to Central Agency`, 'success');
-    } catch (e: any) {
-      addToast(e?.response?.data?.detail ?? 'Escalation failed', 'error');
+    } catch (e) {
+      addToast(errMsg(e, 'Escalation failed'), 'error');
     }
   }, []);
 
@@ -299,7 +284,6 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
   const escalatedCount = results.filter(r => r.escalated).length;
   const fakeCount = results.filter(r => r.classification === 'FAKE').length;
   const suspiciousCount = results.filter(r => r.classification === 'SUSPICIOUS').length;
-  const realCount = results.filter(r => r.classification === 'REAL').length;
 
   return (
     <div>

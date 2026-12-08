@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { PRESET_ACCOUNTS } from './presets';
-import { analyzeAccount, checkHealth, analyzeUrl, downloadReport, createCase } from './api';
+import { analyzeAccount, checkHealth, analyzeUrl, downloadReport, createCase, errMsg } from './api';
 import { AccountFeatures, AnalyzeResponse, CaseCreate } from './types';
 import { SessionManager } from './SessionManager';
 import { EscalationView } from './EscalationView';
@@ -17,18 +17,15 @@ export default function App() {
   const [formData, setFormData] = useState<AccountFeatures>(PRESET_ACCOUNTS[0].features);
   const [result, setResult] = useState<AnalyzeResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
-  const [backendStatus, setBackendStatus] = useState<'online' | 'offline' | 'checking'>('checking');
   const [error, setError] = useState<string | null>(null);
   const [profileUrl, setProfileUrl] = useState<string>('');
   const [scraping, setScraping] = useState<boolean>(false);
   const [escalateLoading, setEscalateLoading] = useState<boolean>(false);
   const [escalateToast, setEscalateToast] = useState<{ msg: string; type: 'success' | 'error' } | null>(null);
 
-  // Check backend health on mount
+  // Wake the backend on mount (free hosting sleeps when idle); the result is not shown
   useEffect(() => {
-    checkHealth()
-      .then(() => setBackendStatus('online'))
-      .catch(() => setBackendStatus('offline'));
+    checkHealth().catch(() => undefined);
   }, []);
 
   const currentPresets = PRESET_ACCOUNTS.filter((p) => p.platform === platform);
@@ -54,7 +51,7 @@ export default function App() {
     setError(null);
   };
 
-  const handleInputChange = (field: keyof AccountFeatures, value: any) => {
+  const handleInputChange = (field: keyof AccountFeatures, value: AccountFeatures[keyof AccountFeatures]) => {
     setFormData((prev: AccountFeatures) => ({
       ...prev,
       [field]: typeof value === 'number' && isNaN(value) ? 0 : value,
@@ -74,12 +71,9 @@ export default function App() {
       };
       const res = await analyzeAccount(payload);
       setResult(res);
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError(
-        err.response?.data?.detail ||
-          'Failed to connect to backend API server at http://localhost:8000/analyze'
-      );
+      setError(errMsg(err, 'Failed to connect to backend API server at http://localhost:8000/analyze'));
     } finally {
       setLoading(false);
     }
@@ -106,12 +100,9 @@ export default function App() {
           setPlatform(res.platform as 'twitter' | 'meta');
         }
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      setError(
-        err.response?.data?.detail ||
-          'Failed to scan profile URL. The server may be offline or rate-limited.'
-      );
+      setError(errMsg(err, 'Failed to scan profile URL. The server may be offline or rate-limited.'));
     } finally {
       setScraping(false);
     }
@@ -153,8 +144,8 @@ export default function App() {
       await createCase(payload);
       setEscalateToast({ msg: `@${payload.handle} opened as a case`, type: 'success' });
       setTimeout(() => setEscalateToast(null), 4000);
-    } catch (e: any) {
-      setEscalateToast({ msg: e?.response?.data?.detail ?? 'Escalation failed', type: 'error' });
+    } catch (e) {
+      setEscalateToast({ msg: errMsg(e, 'Escalation failed'), type: 'error' });
       setTimeout(() => setEscalateToast(null), 4000);
     } finally {
       setEscalateLoading(false);

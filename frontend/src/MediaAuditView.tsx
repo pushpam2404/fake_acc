@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldAlert, AlertTriangle, Link as LinkIcon, Layers, Image as ImageIcon, CheckCircle, ExternalLink } from 'lucide-react';
+import { ShieldAlert, AlertTriangle, Link as LinkIcon, Layers, Image as ImageIcon, ExternalLink } from 'lucide-react';
 import { ContentAnalysis, PostMediaItem } from './types';
 
 interface MediaAuditViewProps {

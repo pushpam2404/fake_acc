@@ -1,5 +1,6 @@
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
-import { Edge, Node, getEdgeThreatLevel, getNodeColor } from './graphLayout';
+import type { Edge, Node} from './graphLayout';
+import { getEdgeThreatLevel, getNodeColor } from './graphLayout';
 
 export function EdgeTooltip({ edge }: { edge: Edge }) {
   const level = getEdgeThreatLevel(edge);

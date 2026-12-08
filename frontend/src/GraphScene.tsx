@@ -1,5 +1,6 @@
 import React from 'react';
-import { CANVAS_WIDTH, CANVAS_HEIGHT, Edge, Node, getEdgeThreatLevel, getNodeColor } from './graphLayout';
+import type { Edge, Node} from './graphLayout';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, getEdgeThreatLevel, getNodeColor } from './graphLayout';
 
 const CENTER_X = CANVAS_WIDTH / 2;
 const CENTER_Y = CANVAS_HEIGHT / 2;

@@ -1,5 +1,5 @@
 import { X, FileText, AlertTriangle, XCircle, Shield, CheckCircle2 } from 'lucide-react';
-import { CaseSummary, CaseStatus } from './types';
+import type { CaseSummary, CaseStatus } from './types';
 
 // ── Status helpers ───────────────────────────────────────────────────────────
 

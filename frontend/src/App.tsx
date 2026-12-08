@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { PRESET_ACCOUNTS } from './presets';
 import { analyzeAccount, checkHealth, analyzeUrl, downloadReport, createCase, errMsg } from './api';
-import { AccountFeatures, AnalyzeResponse, CaseCreate } from './types';
+import type { AccountFeatures, AnalyzeResponse, CaseCreate } from './types';
 import { SessionManager } from './SessionManager';
 import { EscalationView } from './EscalationView';
 import { BatchView } from './BatchView';

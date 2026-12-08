@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, Copy, Check, BookOpen, Printer } from 'lucide-react';
-import { CaseReport, CaseStatus } from './types';
+import type { CaseReport, CaseStatus } from './types';
 import { STATUS_LABELS, formatDate } from './EscalationShared';
 
 // ── Report Modal ─────────────────────────────────────────────────────────────

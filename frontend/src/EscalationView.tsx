@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Scale, RefreshCw, ChevronRight } from 'lucide-react';
 import { getCases, getCaseSummary, updateCaseStatus, errMsg } from './api';
-import { Case, CaseSummary, CaseStatus } from './types';
-import { STATUS_ORDER, NEXT_STATUS, STATUS_LABELS, STATUS_COLORS, RISK_COLOR, formatDate, Toast, ToastContainer, StatusBadge, SummaryStrip } from './EscalationShared';
+import type { Case, CaseSummary, CaseStatus } from './types';
+import type { Toast} from './EscalationShared';
+import { STATUS_ORDER, NEXT_STATUS, STATUS_LABELS, STATUS_COLORS, RISK_COLOR, formatDate, ToastContainer, StatusBadge, SummaryStrip } from './EscalationShared';
 import { CaseDrawer } from './CaseDrawer';
 
 // ── Main EscalationView ──────────────────────────────────────────────────────

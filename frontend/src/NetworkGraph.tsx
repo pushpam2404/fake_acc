@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { ZoomIn, ZoomOut, RotateCcw, Cpu, Play, Move } from 'lucide-react';
-import { CANVAS_WIDTH, CANVAS_HEIGHT, Edge, GraphData, Node, layoutNodes, relaxStep } from './graphLayout';
+import type { Edge, GraphData, Node} from './graphLayout';
+import { CANVAS_WIDTH, CANVAS_HEIGHT, layoutNodes, relaxStep } from './graphLayout';
 import { GraphScene } from './GraphScene';
 import { EdgeTooltip, GraphLegend, NodeTooltip } from './GraphOverlays';
 

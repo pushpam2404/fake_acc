@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { ChevronRight, X, FileText, BookOpen, CheckCircle2 } from 'lucide-react';
 import { getCaseReport, updateCaseStatus, errMsg } from './api';
-import { Case, CaseReport } from './types';
-import { NEXT_STATUS, STATUS_LABELS, STATUS_COLORS, RISK_COLOR, formatDate, Toast, StatusBadge } from './EscalationShared';
+import type { Case, CaseReport } from './types';
+import type { Toast} from './EscalationShared';
+import { NEXT_STATUS, STATUS_LABELS, STATUS_COLORS, RISK_COLOR, formatDate, StatusBadge } from './EscalationShared';
 import { ReportModal } from './ReportModal';
 
 // ── Case Detail Drawer ───────────────────────────────────────────────────────

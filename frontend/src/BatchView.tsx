@@ -4,7 +4,7 @@ import {
   XCircle, Scale, ChevronDown, Loader,
 } from 'lucide-react';
 import { analyzeCsv, createCase, errMsg } from './api';
-import { BatchResult, CaseCreate } from './types';
+import type { BatchResult, CaseCreate } from './types';
 
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { SessionStatus, PlatformSessionInfo } from './types';
+import type { SessionStatus, PlatformSessionInfo } from './types';
 import { getSessionStatus, captureSession, revokeSession, importSession, errMsg } from './api';
 import { CheckCircle2, AlertTriangle, XCircle, Link, Unlink, RefreshCw, Shield, KeyRound, Check } from 'lucide-react';
 

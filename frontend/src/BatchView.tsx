@@ -38,7 +38,7 @@ function ToastBar({ toasts, onDismiss }: { toasts: Toast[]; onDismiss: (id: numb
         }}>
           {t.type === 'success' ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
           <span style={{ flex: 1 }}>{t.message}</span>
-          <button onClick={() => onDismiss(t.id)} style={{ background: 'none', color: 'rgba(255,255,255,0.7)', fontSize: '1rem', lineHeight: 1 }}>×</button>
+          <button type="button" onClick={() => onDismiss(t.id)} style={{ background: 'none', color: 'rgba(255,255,255,0.7)', fontSize: '1rem', lineHeight: 1 }}>×</button>
         </div>
       ))}
     </div>
@@ -163,6 +163,7 @@ function ResultRow({
         <td style={{ padding: '0.7rem 1rem' }} onClick={e => e.stopPropagation()}>
           {canEscalate && (
             <button
+              type="button"
               onClick={() => {
                 onEscalate(result);
               }}
@@ -320,6 +321,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
               <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{(file.size / 1024).toFixed(1)} KB</div>
             </div>
             <button
+              type="button"
               onClick={handleReset}
               style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', padding: '0.4rem 0.75rem', border: '1px solid var(--border-default)', background: 'var(--bg-card)', borderRadius: '5px', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
               <RotateCcw size={13} /> Change
@@ -335,6 +337,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
 
         <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1.25rem' }}>
           <button
+            type="button"
             className="analyze-btn"
             onClick={handleAnalyze}
             disabled={!file || loading}
@@ -346,6 +349,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
 
           {results.length > 0 && (
             <button
+              type="button"
               onClick={handleReset}
               className="analyze-btn"
               style={{ width: 'auto', marginTop: 0, background: 'var(--bg-card)', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>
@@ -392,6 +396,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
                 {fakeCount + suspiciousCount} accounts require review. Escalate flagged rows individually or navigate to the Escalation Centre.
               </div>
               <button
+                type="button"
                 onClick={onNavigateEscalation}
                 style={{
                   display: 'flex', alignItems: 'center', gap: '0.4rem',

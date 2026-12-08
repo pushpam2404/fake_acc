@@ -89,7 +89,7 @@ export function CaseDrawer({
               {caseItem.platform.toUpperCase()} · ID {caseItem.id.slice(0, 8)}…
             </div>
           </div>
-          <button onClick={onClose} style={{ padding: '0.45rem', border: '1px solid var(--border-default)', background: 'var(--bg-panel)', borderRadius: '5px', color: 'var(--text-muted)' }}>
+          <button type="button" onClick={onClose} style={{ padding: '0.45rem', border: '1px solid var(--border-default)', background: 'var(--bg-panel)', borderRadius: '5px', color: 'var(--text-muted)' }}>
             <X size={16} />
           </button>
         </div>
@@ -158,6 +158,7 @@ export function CaseDrawer({
           {/* Advance Status Button */}
           {nextStatus && (
             <button
+              type="button"
               onClick={handleAdvanceStatus}
               disabled={updating}
               style={{
@@ -195,6 +196,7 @@ export function CaseDrawer({
 
           {/* Generate Report */}
           <button
+            type="button"
             onClick={handleGenerateReport}
             disabled={generatingReport}
             style={{

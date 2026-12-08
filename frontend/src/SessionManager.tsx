@@ -161,6 +161,7 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
       {/* Action buttons */}
       <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.2rem', flexWrap: 'wrap' }}>
         <button
+          type="button"
           onClick={() => onConnect(platform)}
           disabled={isBusy || isImporting}
           title="Opens a local Chromium window (for local execution)"
@@ -193,6 +194,7 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
         </button>
 
         <button
+          type="button"
           onClick={() => setShowImport(!showImport)}
           disabled={isBusy || isImporting}
           style={{
@@ -215,6 +217,7 @@ function PlatformCard({ platform, info, onConnect, onRevoke, onImport, isCapturi
 
         {isConnected && (
           <button
+            type="button"
             onClick={() => onRevoke(platform)}
             disabled={isBusy || isImporting}
             style={{

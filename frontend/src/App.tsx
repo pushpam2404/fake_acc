@@ -170,6 +170,7 @@ export default function App() {
           { key: 'sessions',   label: 'Sessions',       icon: <KeyRound size={16} strokeWidth={1.5} /> },
         ] as const).map(({ key, label, icon }) => (
           <button
+            type="button"
             key={key}
             className="nav-tab"
             aria-current={activeTab === key ? 'page' : undefined}
@@ -202,6 +203,7 @@ export default function App() {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setProfileUrl(e.target.value)}
               />
               <button
+                type="button"
                 className="analyze-btn"
                 style={{ width: 'auto', marginTop: 0, padding: '0 1.25rem', whiteSpace: 'nowrap' }}
                 onClick={handleAnalyzeUrl}
@@ -230,12 +232,14 @@ export default function App() {
 
           <div className="platform-tabs" style={{ marginBottom: '1.75rem' }}>
             <button
+              type="button"
               className={`tab-btn ${platform === 'twitter' ? 'active' : ''}`}
               onClick={() => handlePlatformSwitch('twitter')}
             >
               X
             </button>
             <button
+              type="button"
               className={`tab-btn ${platform === 'meta' ? 'active' : ''}`}
               onClick={() => handlePlatformSwitch('meta')}
             >
@@ -364,7 +368,7 @@ export default function App() {
           </div>
 
           <div style={{ display: "flex", flexWrap: "wrap", gap: "0.75rem", marginTop: "1.5rem" }}>
-            <button className="analyze-btn" onClick={handleAnalyze} disabled={loading} style={{ flex: "1 1 14rem", marginTop: 0 }}>
+            <button type="button" className="analyze-btn" onClick={handleAnalyze} disabled={loading} style={{ flex: "1 1 14rem", marginTop: 0 }}>
               {loading ? (
                 <>
                   <div className="spinner" /> Scoring
@@ -377,6 +381,7 @@ export default function App() {
             </button>
 
             <button
+              type="button"
               className="analyze-btn btn-secondary"
               onClick={handleReset}
               style={{ width: "auto", marginTop: 0 }}
@@ -501,6 +506,7 @@ export default function App() {
                 {/* Escalate to Central Agency (only for FAKE / SUSPICIOUS) */}
                 {(result.classification === 'FAKE' || result.classification === 'SUSPICIOUS') && (
                   <button
+                    type="button"
                     className="analyze-btn"
                     onClick={handleEscalate}
                     disabled={escalateLoading}
@@ -513,6 +519,7 @@ export default function App() {
                 )}
 
                 <button
+                  type="button"
                   className="analyze-btn btn-secondary"
                   onClick={handleDownloadReport}
                   style={{ width: '100%', marginTop: 0 }}
@@ -574,6 +581,7 @@ export default function App() {
             : <AlertTriangle size={15} />}
           {escalateToast.msg}
           <button
+            type="button"
             onClick={() => setEscalateToast(null)}
             style={{ marginLeft: 'auto', background: 'none', color: 'rgba(255,255,255,0.7)', fontSize: '1rem' }}>×</button>
         </div>

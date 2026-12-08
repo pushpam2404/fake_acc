@@ -62,7 +62,7 @@ export function ToastContainer({ toasts, onDismiss }: { toasts: Toast[]; onDismi
           {t.type === 'error' && <AlertTriangle size={15} />}
           {t.type === 'info' && <Shield size={15} />}
           <span style={{ flex: 1 }}>{t.message}</span>
-          <button onClick={() => onDismiss(t.id)} style={{ background: 'none', color: 'rgba(255,255,255,0.7)', padding: '2px', borderRadius: '3px' }}>
+          <button type="button" onClick={() => onDismiss(t.id)} style={{ background: 'none', color: 'rgba(255,255,255,0.7)', padding: '2px', borderRadius: '3px' }}>
             <X size={13} />
           </button>
         </div>

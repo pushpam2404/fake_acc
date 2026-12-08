@@ -219,6 +219,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
 
           <div style={{ display: 'flex', gap: '4px' }}>
             <button
+              type="button"
               onClick={handleAutoArrange}
               disabled={isSimulating}
               style={{
@@ -238,6 +239,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
               <Play size={10} color="#6f675c" /> Auto-Arrange
             </button>
             <button
+              type="button"
               onClick={() => setZoom((z) => Math.min(1.8, z + 0.15))}
               style={{
                 background: 'var(--bg-input)',
@@ -251,6 +253,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
               <ZoomIn size={12} />
             </button>
             <button
+              type="button"
               onClick={() => setZoom((z) => Math.max(0.6, z - 0.15))}
               style={{
                 background: 'var(--bg-input)',
@@ -264,6 +267,7 @@ export function NetworkGraph({ data }: NetworkGraphProps) {
               <ZoomOut size={12} />
             </button>
             <button
+              type="button"
               onClick={initializeGraph}
               style={{
                 background: 'var(--bg-input)',

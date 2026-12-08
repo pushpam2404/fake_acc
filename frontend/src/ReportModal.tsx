@@ -49,6 +49,7 @@ export function ReportModal({ report, onClose }: { report: CaseReport; onClose: 
           </div>
           <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start' }}>
             <button
+              type="button"
               onClick={handleCopy}
               title="Copy as JSON"
               style={{
@@ -65,6 +66,7 @@ export function ReportModal({ report, onClose }: { report: CaseReport; onClose: 
               {copied ? 'Copied!' : 'Copy JSON'}
             </button>
             <button
+              type="button"
               onClick={() => window.print()}
               title="Print report"
               style={{
@@ -80,7 +82,7 @@ export function ReportModal({ report, onClose }: { report: CaseReport; onClose: 
               <Printer size={14} />
               Print (Cmd+P)
             </button>
-            <button onClick={onClose} style={{ padding: '0.45rem', border: '1px solid var(--border-default)', background: 'var(--bg-card)', borderRadius: '5px', color: 'var(--text-muted)' }}>
+            <button type="button" onClick={onClose} style={{ padding: '0.45rem', border: '1px solid var(--border-default)', background: 'var(--bg-card)', borderRadius: '5px', color: 'var(--text-muted)' }}>
               <X size={16} />
             </button>
           </div>

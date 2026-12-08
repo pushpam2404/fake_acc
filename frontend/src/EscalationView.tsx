@@ -106,6 +106,7 @@ export function EscalationView({
             </select>
 
             <button
+              type="button"
               onClick={loadData}
               title="Refresh"
               style={{
@@ -199,6 +200,7 @@ export function EscalationView({
                       <td style={{ padding: '0.75rem 1rem' }} onClick={e => e.stopPropagation()}>
                         <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
                           <button
+                            type="button"
                             onClick={() => setSelectedCase(c)}
                             style={{
                               display: 'flex', alignItems: 'center', gap: '3px',
@@ -211,6 +213,7 @@ export function EscalationView({
                           </button>
                           {nextS && nextC && (
                             <button
+                              type="button"
                               onClick={async (e) => {
                                 e.stopPropagation();
                                 try {

@@ -6,44 +6,56 @@ Live: https://fake-acc.vercel.app
 
 A web tool that scores a social media account as real, suspicious or fake. It was built for Smart India Hackathon problem statement 1775 (ITBP / Ministry of Home Affairs). It only analyses accounts; it does not create or operate any.
 
-You give it a profile's numbers (followers, following, posts, account age, bio length, username shape) or a profile URL. A gradient-boosted classifier returns a risk score, SHAP explains which features pushed the score, and a PDF case file can be exported. The same page can batch-score a CSV and track flagged accounts through a small case-review workflow.
+You give it a profile's numbers (followers, following, posts, account age, bio length, username shape) or a profile URL. A gradient-boosted classifier returns a calibrated risk score, SHAP values say which inputs pushed it, and a PDF case file can be exported. Anything you leave out counts as unknown, not as zero. The same page can batch-score a CSV and track flagged accounts through a small case-review workflow.
 
 ![Result page at 1440 px: sample profiles, telemetry form, risk score and the SHAP reasons](docs/screenshots/analysis-1440.png)
 
 ## What is in it
 
-- **Two classifiers.** XGBoost on 13 features for Twitter/X and on 7 features for Instagram/Facebook ("meta"). Models are in `models/saved/`. Features are listed in `models/predict.py`.
-- **Explanations.** `models/predict.py` turns SHAP values into plain-language reasons.
-- **URL scan.** `POST /analyze/url` drives a headless Chromium (Playwright) or Instaloader to read a public profile, then adds caption similarity and identity checks (display name versus handle) from `backend/content_analyser.py`, which uses the `all-MiniLM-L6-v2` sentence-embedding model. This part needs network access, the platforms' pages as they are today, and often a logged-in session. I did not run it for this cleanup; see Limitations.
+- **Two classifiers.** XGBoost on 10 inputs for X and 6 for Instagram and Facebook, listed in `models/features.py`. Each input that should only push one way is held to it: more followers can never make an account look more fake.
+- **Explanations.** `models/predict.py` turns the SHAP values into plain sentences, and never gives an unknown input as a reason.
+- **Link scan.** `POST /analyze/url` opens the public page in headless Chromium and reads the counts, name, bio and picture. Public Instagram and Facebook pages work without a login. X shows profiles only to logged-in visitors, so it needs a saved login. If followers or following can't be read, there is no score: the form keeps what was read and asks for the rest.
+- **Content check.** `backend/content_analyser.py` looks at the bio, captions, link and name. Warning signs there raise the risk, but on their own they can only make an account suspicious, never fake. Finding none doesn't lower it.
 - **Case workflow.** `backend/cases.py` keeps flagged accounts in SQLite and only lets a case move forward one step: flagged, under review, report sent, takedown confirmed. The cases that appear at first start come from `backend/seed_cases.py` and are made up.
 - **Batch CSV.** `demo_batch.csv` shows the expected columns.
 
 ## Models and data
 
-The training tables are `data/processed/twitter_master.csv` (64,919 accounts) and `data/processed/meta_master.csv` (36,383 accounts). They were built by `feature_extractor/build_twitter.py` and `build_meta.py` from the CSVs in `data/raw/`, which come from public research datasets (the folder names refer to Cresci-2017, an IMFAD/LIMFADD set and several Kaggle uploads). I could not confirm download locations or licences for them, so check the licence of each before reusing them.
+`feature_extractor/build_tables.py` builds the training tables from `data/raw/`: 44,717 X accounts and 29,383 Instagram and Facebook accounts. The files come from public research datasets (the folder names refer to Cresci-2017, LIMFADD and several Kaggle uploads). I could not confirm download locations or licences for them, so check each before reusing it.
 
-The Twitter human/bot dataset also shipped about 24,000 profile pictures of real users. No code reads them, so they were removed from the tree and are ignored in `.gitignore`. They are still in git history.
-
-Training scripts are in `models/experiments/` (hyper-parameter search with 3-fold cross-validation, scored on F1 of the fake class).
+Some raw files are left out on purpose. About 22,000 X rows were generated people with random-word bios, one Facebook file has implausible numbers, and one file repeats another with its columns shifted. The first two were in the earlier models and made their scores look better than they were.
 
 ### Results
 
-Test split: 20% of each table, `random_state=42`, stratified, which is what the tuning scripts use. The saved XGBoost models, evaluated on that split during this cleanup:
+`python models/train.py` trains both models and prints this table. Each source is held back in turn and scored by a model trained only on the others, which is closer to real use than a random split, where the test rows come from the same collections as the training rows.
 
-| | Accounts in test split | Accuracy | F1 (fake class) | Accuracy / F1 recorded in `models/results.md` |
-|---|---|---|---|---|
-| Twitter / X | 12,984 | 89.82% | 86.00% | 90.04% / 85.63% |
-| Meta | 7,277 | 96.72% | 97.02% | 96.87% / 97.15% |
+| Model | Held-back source | Accounts | AUC | Accuracy | Right when it says fake | Right when it says real |
+|---|---|---|---|---|---|---|
+| X | cresci2017 | 4,465 | 0.80 | 81% | 81% | 84% |
+| X | genuinefake | 2,818 | 0.98 | 81% | none | 100% |
+| X | humanbots | 37,434 | 0.72 | 67% | 51% | 68% |
+| X | random 20% split, for comparison | 8,944 | 0.91 | 86% | 94% | 94% |
+| Instagram, Facebook | limfadd | 14,940 | 0.86 | 74% | 100% | 50% |
+| Instagram, Facebook | instagram | 4,443 | 0.91 | 71% | 78% | 89% |
+| Instagram, Facebook | facebook | 10,000 | 0.94 | 82% | 94% | 95% |
+| Instagram, Facebook | random 20% split, for comparison | 5,877 | 0.96 | 91% | 99% | 94% |
 
-The numbers are close but not identical to the recorded ones. I did not retrain, so I do not know whether the saved files predate the final run of the tuning script. `models/results.md` also lists a soft-voting ensemble that scores slightly higher. Its pickles are excluded by `.gitignore` and are not in the repo, so the app uses the tuned XGBoost models.
+The earlier version reported 89.8% and 96.7% accuracy on a random split that included the generated rows. Its ranking on unseen X sources was about the same as now (mean AUC 0.85 then, 0.84 now). What changed is how it treats ordinary cases:
+
+| Account on X | Before | Now |
+|---|---|---|
+| 2 days old, 12 followers, follows 4,500, 5,000 posts | 44, suspicious | 82, fake |
+| 60 days old, 40 followers, follows 90, 15 posts, has a bio | 71, fake | 29, real |
+
+The held-back scores also calibrate the final models. From 70 up is "likely fake", below 30 is "likely real", and the rest is "suspicious".
 
 ## Layout
 
 ```
 backend/            FastAPI app: main.py (routes), cases.py, schemas.py, scrapers, content_analyser.py,
                     report_generator.py, session_manager.py
-models/             predict.py (inference + SHAP), saved/ (models and scalers), experiments/, results.md
-feature_extractor/  builds the processed tables from data/raw
+models/             features.py (model inputs), train.py, predict.py (score + reasons), saved/ (models and calibration)
+feature_extractor/  build_tables.py builds the training tables from data/raw
 data/               processed/ (tables used for training) and raw/ (source CSVs)
 frontend/           React 18 + TypeScript + Vite single-page app
 tests/              API and workflow tests
@@ -87,15 +99,16 @@ The frontend is the Vite app in `frontend/`, which `frontend/vercel.json` config
 cd frontend && npm run build
 ```
 
-The nine API tests cover the health check, scoring on both platforms (an obvious bot scores above an obvious human), request validation, CSV batch scoring and the case state machine (no skipping, no reopening a closed case, run against an in-memory database). CI runs these and the frontend build.
+The tests cover plain fake and real accounts, unread profiles, the page readers, the health check, scoring on both platforms (an obvious bot scores above an obvious human), request validation, CSV batch scoring and the case state machine (no skipping, no reopening a closed case, run against an in-memory database). CI runs these and the frontend build.
 
 ## Limitations
 
-- The classifiers see only account counts and username shape. On the built-in "Mass-Spam X Bot" sample (12 followers, 4,500 following, 2 days old, 5,000 posts) the model answers "suspicious" at about 44, not "fake". Treat the score as a triage signal.
-- Live scraping depends on the platforms' markup and rate limits, and it uses a session cookie that the operator pastes in or captures from their own login. Scraping may be against a platform's terms. The scrapers were not exercised during the cleanup.
+- The models see only account counts, age, picture, bio and username shape. A well-kept fake looks real to them, and a quiet real account with no bio and no posts can look fake. Treat the score as a reason to look closer.
+- They do worst on collections unlike the ones they learned from, as the table shows. The bot labels in the largest X source also include harmless automated accounts.
+- "Verified" in the X data means the old badge, from before it could be bought.
+- Link scans depend on the platforms' pages as they are today and may be against a platform's terms. I checked public Instagram and Facebook pages without a login. The X reader needs a saved login and I have not checked it against a live profile.
 - The PDF case file follows the layout of a Section 65B certificate, but nobody has reviewed it legally. The escalation workflow is a demo with made-up cases and is not connected to any agency or platform.
 - The training data is a mix of public datasets whose labels were not independently checked. Accuracy on accounts from a different period or platform behaviour may be lower.
-- `backend/main.py` still uses the Pydantic v1 `.dict()` call, which warns under Pydantic 2.
 
 ## License
 

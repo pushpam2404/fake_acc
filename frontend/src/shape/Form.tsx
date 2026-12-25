@@ -39,11 +39,20 @@ function useMembrane(target: Array<number>) {
   return { ref, initial };
 }
 
-/** Where a label sits: beyond its point (and any markers), above upper points and below lower ones. */
+/**
+ * Where a label sits: beyond its point (and any markers). The top and bottom ones go above and below;
+ * the slanted ones go further out, so their text clears a round outline.
+ */
 function labelSpot(i: number, count: number, radius: number, marks: number, captioned: boolean): [number, number] {
-  const [, up] = polar(i, count, 1);
-  const [x, y] = polar(i, count, Math.max(72, radius * SCALE + marks));
-  return [x, y + (up < 0 ? (captioned ? -36 : -18) : 30)];
+  const [across, up] = polar(i, count, 1);
+  const reach = Math.max(72, radius * SCALE + marks);
+  if (Math.abs(across) < 0.1) {
+    const [x, y] = polar(i, count, reach);
+    return [x, y + (up < 0 ? (captioned ? -36 : -18) : 30)];
+  }
+  // shortcut: capped so the text stays on a phone screen; a much longer label would need measuring.
+  const [x, y] = polar(i, count, Math.min(250, reach + 28 + radius * 20));
+  return [x, y + (captioned ? -3 : 5)];
 }
 
 const moveTo = ([x, y]: [number, number]) => ({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` });
@@ -97,7 +106,7 @@ export function Form({
   }
 
   return (
-    <svg className="form" viewBox="-226 -250 452 500" role={children ? 'group' : 'img'} aria-label={label}>
+    <svg className="form" viewBox="-262 -262 524 524" role={children ? 'group' : 'img'} aria-label={label}>
       <path ref={ref} d={initial} />
       {axes.map((axis, i) => !unlabelled.includes(i) && (
         <g key={axis} className="form-label" data-axis={axis} style={moveTo(labelSpot(i, axes.length, edge[i], stacked.has(i) ? gap + 4 + ((stacked.get(i) ?? 1) - 1) * 24 : 0, Boolean(captions[i])))}>

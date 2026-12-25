@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileDown, RotateCcw, Scale } from 'lucide-react';
+import type { RefObject } from 'react';
+import { FileDown, PencilLine, RotateCcw, Scale } from 'lucide-react';
 import { Form } from '../shape/Form';
-import { reasonAxes } from '../shape/reasons';
+import { Reasons } from '../ui/Reasons';
 import { ErrorNote } from '../ui/States';
 import type { Health } from '../ui/useHealth';
 import { VERDICTS } from '../ui/verdict';
@@ -9,6 +10,27 @@ import { readScan } from './reading';
 import type { Scan } from './useScan';
 
 const PLATFORM_NAMES = { twitter: 'X', meta: 'Instagram and Facebook' };
+/** Below this the inputs and the verdict stack, so the page has to move to the answer. */
+const stacked = () => window.matchMedia('(max-width: 960px)').matches;
+const behavior = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+
+function toForm() {
+  const input = document.querySelector<HTMLInputElement>('.metrics input');
+  input?.focus({ preventScroll: true });
+  input?.closest('form')?.scrollIntoView({ block: 'center', behavior: behavior() });
+}
+
+function useBringToAnswer(ref: RefObject<HTMLDivElement | null>, scan: Scan) {
+  const { busy, scored } = scan;
+  useEffect(() => {
+    if (busy && stacked()) { ref.current?.scrollIntoView({ block: 'start', behavior: behavior() }); }
+  }, [busy, ref]);
+  useEffect(() => {
+    if (busy || !scored || !stacked()) { return; }
+    ref.current?.scrollIntoView({ block: 'start', behavior: behavior() });
+    ref.current?.querySelector('h1')?.focus({ preventScroll: true });
+  }, [busy, scored, ref]);
+}
 
 function Headline({ scan, health }: { scan: Scan; health: Health }) {
   const { scored, stale, busy } = scan;
@@ -20,7 +42,7 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       </div>
     );
   }
-  if (!scored) {
+  if (!scored || (stale && scored.link === 'unread')) {
     return (
       <div>
         <h1>No verdict yet</h1>
@@ -41,18 +63,14 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
   if (link === 'unread') {
     return (
       <div>
-        <h1>Profile not read</h1>
-        <p>
-          The link gave us no numbers. The server scored stand-ins anyway and said “{label}”, {result.risk_score.toFixed(1)} out of 100.
-          That is not about <span className="handle">@{result.username}</span>.
-        </p>
-        <p><strong>Type the real numbers in the fields, then score again.</strong></p>
+        <h1 tabIndex={-1}>Profile not read</h1>
+        <p>We couldn’t read <span className="handle">@{result.username}</span>. Type its followers, following and posts, then score.</p>
       </div>
     );
   }
   return (
     <div className="verdict">
-      <h1><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
+      <h1 tabIndex={-1}><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
       <p>
         {result.username && <span className="who"><span className="handle">@{result.username}</span>{result.display_name ? ` (${result.display_name})` : ''}</span>}
         Risk score <strong className="tnum">{result.risk_score.toFixed(1)}</strong> out of 100. Higher means more likely fake.
@@ -78,19 +96,18 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
   const [picked, setPicked] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const { live, unread, axes, model, content, ranked, chosen, presses, radii, unlabelled, dent } = readScan(scan, picked);
-
-  useEffect(() => {
-    // Only the stacked layout needs it: side by side, the stage is already on screen.
-    if (busy && window.matchMedia('(max-width: 960px)').matches) {
-      ref.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    }
-  }, [busy]);
+  useBringToAnswer(ref, scan);
 
   return (
-    <div className="scan-result" ref={ref}>
+    <div className="scan-result" data-live={live ? true : undefined} ref={ref}>
       {error && <ErrorNote>{error}</ErrorNote>}
       <section className="stage" data-verdict={live?.result.classification} data-busy={busy !== null} data-unread={unread || undefined} aria-live="polite">
         <Headline scan={scan} health={health} />
+        {(live || unread) && (
+          <button type="button" className="btn btn-s to-form" onClick={toForm}>
+            <PencilLine size={16} /> {unread ? 'Type the numbers' : 'Change the numbers'}
+          </button>
+        )}
         <Form
           radii={radii}
           axes={axes}
@@ -101,32 +118,10 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
         />
       </section>
 
-      {unread && (
-        <div className="actions">
-          <button type="button" className="btn" onClick={scan.reset}><RotateCcw size={16} /> Clear result</button>
-          <p className="muted">Cases and PDF reports need a score from real numbers.</p>
-        </div>
-      )}
-
       {live && (
         <>
           <section className="panel reasons">
-            <h2>{ranked ? 'Why, strongest first' : 'Why'}</h2>
-            <p className="muted">
-              {ranked
-                ? 'From the model’s SHAP explanation. Pick one to see its push alone.'
-                : 'The model did not rank its reasons for this one, so these are general notes.'}
-            </p>
-            <ol>
-              {model.map((reason, i) => (
-                <li key={reason}>
-                  <button type="button" disabled={!ranked} aria-pressed={chosen === i} onClick={() => setPicked(chosen === i ? null : i)}>
-                    {ranked && <span className="rank tnum">{i + 1}</span>}
-                    <span>{reason}{reasonAxes(reason).every((a) => !axes.includes(a)) && <small>Not part of the shape.</small>}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <Reasons heading="h2" reasons={model} axes={axes} ranked={ranked} chosen={chosen} onPick={setPicked} />
             {content.length > 0 && (
               <>
                 <h3>Also found in the posts and bio</h3>

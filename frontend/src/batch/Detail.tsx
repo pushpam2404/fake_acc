@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Scale } from 'lucide-react';
 import { Form } from '../shape/Form';
-import type { Press } from '../shape/Form';
 import { AXES, missingAxes } from '../shape/geometry';
-import { reasonAxes, supportsAccount } from '../shape/reasons';
+import { isRanked, reasonPresses, supportsAccount } from '../shape/reasons';
+import { Reasons } from '../ui/Reasons';
 import { VERDICTS } from '../ui/verdict';
 import type { Account } from './useBatch';
 
@@ -22,11 +22,8 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
   const axes = AXES[platform];
   const reasons = score?.reasons ?? [];
   const chosen = picked?.id === account.id ? picked.index : null;
-  const presses: Array<Press> = features ? reasons.flatMap((reason, i) =>
-    chosen === null || chosen === i
-      ? reasonAxes(reason).flatMap((a) => (axes.includes(a) ? [{ axis: axes.indexOf(a), rank: i + 1 }] : []))
-      : [],
-  ) : [];
+  const ranked = isRanked(reasons);
+  const presses = features && ranked ? reasonPresses(reasons, axes, chosen) : [];
   const verdict = score && VERDICTS[score.classification];
 
   return (
@@ -36,8 +33,8 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
         <p>
           <span className="handle">@{handle}</span>
           {score && <>
-            {' '}has a risk score of <strong className="tnum">{score.risk_score.toFixed(1)}</strong> out of 100, where 100 is
-            fake or bot. Model confidence {Math.round(score.confidence * 100)}%, {MODELS[platform]} model.
+            {' '}has a risk score of <strong className="tnum">{score.risk_score.toFixed(1)}</strong> out of 100. Higher means more likely
+            fake. The {MODELS[platform]} model is {Math.round(score.confidence * 100)}% confident.
           </>}
         </p>
         {error && <p>The API said: {error}. Fix that row and upload the file again.</p>}
@@ -70,19 +67,14 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
 
       {score && (
           <section className="batch-reasons">
-            <h3>Why, strongest first</h3>
-            {reasons.length === 0 ? <p className="muted">The model gave no reasons for this one.</p> : (
-              <ol>
-                {reasons.map((reason, i) => (
-                  <li key={reason}>
-                    <button type="button" aria-pressed={chosen === i} onClick={() => setPicked(chosen === i ? null : { id: account.id, index: i })}>
-                      <span className="batch-rank tnum">{i + 1}</span>
-                      <span>{reason}{reasonAxes(reason).every((a) => !axes.includes(a)) && <small>Not part of the shape.</small>}</span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            )}
+            <Reasons
+              heading="h3"
+              reasons={reasons}
+              axes={axes}
+              ranked={ranked}
+              chosen={chosen}
+              onPick={(index) => setPicked(index === null ? null : { id: account.id, index })}
+            />
           </section>
       )}
     </div>

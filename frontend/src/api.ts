@@ -27,7 +27,8 @@ export async function analyzeCsv(file: File): Promise<Array<BatchResult>> {
   form.append("file", file);
   const res = await api.post<{ results: Array<BatchResult> }>("/analyze/batch/csv", form, {
     headers: { "Content-Type": "multipart/form-data" },
-    timeout: 60_000,
+    // A sleeping free server takes about a minute to wake before it reads the first row.
+    timeout: 180_000,
   });
   return res.data.results;
 }

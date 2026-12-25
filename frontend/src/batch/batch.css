@@ -63,19 +63,11 @@
 .batch-verdict h2 svg { vertical-align: -0.08em; }
 .batch-verdict p { font-weight: 500; overflow-wrap: anywhere; }
 .batch-verdict .form { margin: auto; max-height: 300px; }
-.batch-verdict .form text { font-size: 19px; }
+.batch-verdict .form text { font-size: 23px; }
 .batch-verdict .form .form-press text { font-size: 15px; }
 .batch-next { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .batch-next p { font-weight: 550; }
 .batch-next p svg { vertical-align: -3px; }
-.batch-reasons h3 { font-size: var(--text-l); }
-.batch-reasons ol { list-style: none; margin-top: var(--s2); }
-.batch-reasons li { border-top: 1px solid var(--line); }
-.batch-reasons button { display: flex; gap: var(--s3); width: 100%; padding: var(--s3) var(--s2); text-align: left; border-radius: var(--r-s); }
-.batch-reasons button:hover { background: var(--surface); }
-.batch-reasons button[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
-.batch-reasons small { display: block; opacity: 0.75; }
-.batch-rank { flex: none; width: 1.5ch; font-weight: 800; font-size: var(--text-l); line-height: 1.2; }
 
 .table.batch-table th button { display: inline-flex; align-items: center; gap: var(--s1); min-height: 28px; font-weight: inherit; }
 .table.batch-table td, .table.batch-table th { padding-left: var(--s3); padding-right: var(--s3); }

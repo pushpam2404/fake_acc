@@ -1,0 +1,9 @@
+.reason-head { font-size: var(--text-l); }
+.reason-list { list-style: none; margin-top: var(--s2); }
+.reason-list li { border-top: 1px solid var(--line); }
+.reason-list button { display: flex; gap: var(--s3); width: 100%; padding: var(--s3) var(--s2); text-align: left; border-radius: var(--r-s); }
+.reason-list button:disabled { opacity: 1; cursor: default; }
+.reason-list button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.reason-list button[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
+.reason-list small { display: block; opacity: 0.75; }
+.reason-rank { flex: none; width: 1.5ch; font-weight: 800; font-size: var(--text-l); line-height: 1.2; }

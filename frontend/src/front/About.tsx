@@ -1,7 +1,7 @@
 import type { MouseEvent } from 'react';
 import { PRESET_ACCOUNTS } from '../presets';
-import { AXES, axisRadii } from '../shape/geometry';
-import { Form } from '../shape/Form';
+import { axisRadii } from '../shape/geometry';
+import { FormMark } from '../shape/Form';
 import { navigate } from '../ui/route';
 
 const TOOL = [
@@ -21,7 +21,7 @@ function Specimen({ id, title, children }: { id: string; title: string; children
   if (!preset) { return null; }
   return (
     <figure>
-      <Form radii={axisRadii(preset.features, 'twitter')} axes={AXES.twitter} label={`Shape of a demo account: ${title}`} />
+      <FormMark radii={axisRadii(preset.features, 'twitter')} size={360} />
       <figcaption><h3>{title}</h3><p>{children}</p></figcaption>
     </figure>
   );

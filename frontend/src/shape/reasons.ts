@@ -1,3 +1,4 @@
+import type { Press } from './Form';
 import type { Axis } from './geometry';
 
 // Ordered most specific first: several ratio and posting sentences also mention "followers" or "following".
@@ -16,6 +17,13 @@ const RULES: ReadonlyArray<[RegExp, ReadonlyArray<Axis>]> = [
 /** The inputs a reason sentence talks about. Empty means it stays as text. */
 export function reasonAxes(reason: string): ReadonlyArray<Axis> {
   return RULES.find(([pattern]) => pattern.test(reason))?.[1] ?? [];
+}
+
+/** Numbered pushes for the ranked reasons, or only the picked one. */
+export function reasonPresses(reasons: ReadonlyArray<string>, axes: ReadonlyArray<Axis>, chosen: number | null): Array<Press> {
+  return reasons.flatMap((reason, i) => (chosen === null || chosen === i
+    ? reasonAxes(reason).flatMap((a) => (axes.includes(a) ? [{ axis: axes.indexOf(a), rank: i + 1 }] : []))
+    : []));
 }
 
 // The wording predict.py uses for evidence that the account is authentic.

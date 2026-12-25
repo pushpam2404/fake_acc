@@ -4,14 +4,13 @@
 
 .url-scan { display: flex; flex-direction: column; gap: var(--s2); padding-top: var(--s5); border-top: 1px solid var(--line); }
 .url-scan p { font-size: var(--text-s); color: var(--ink-3); }
-.metrics-note { grid-column: 1 / -1; font-size: var(--text-s); }
-.samples { border: 0; display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
+.samples { border: 0; min-width: 0; }
 .samples legend { font-size: var(--text-s); font-weight: 550; color: var(--ink-2); margin-bottom: var(--s2); }
-.sample { display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); text-align: left; border: 2px solid transparent; border-radius: var(--r-s); transition: background-color var(--fast), border-color var(--fast); }
+.sample-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s2); }
+.sample { display: flex; flex-direction: column; align-items: center; gap: var(--s1); padding: var(--s2) var(--s1); border: 2px solid transparent; border-radius: var(--r-s); font-size: var(--text-s); font-weight: 650; line-height: 1.25; transition: background-color var(--fast), border-color var(--fast); }
 .sample:hover { background: var(--surface); }
 .sample[aria-pressed='true'] { background: var(--surface); border-color: var(--ink); }
-.sample strong { display: block; font-weight: 650; line-height: 1.3; }
-.sample small { display: block; font-size: var(--text-s); color: var(--ink-3); line-height: 1.4; }
+.scan-inputs .segmented > button { flex: 1 1 auto; padding: 0 var(--s3); }
 .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); align-items: end; }
 .metrics-go { grid-column: 1 / -1; margin-top: var(--s2); }
 
@@ -30,22 +29,27 @@
 @keyframes waiting { 50% { transform: scale(0.9) rotate(8deg); } }
 .verdict h1 { animation: rise var(--slow) var(--ease); }
 
-.reasons h2 { font-size: var(--text-l); }
-.reasons h3 { font-size: var(--text-m); margin-top: var(--s5); }
-.reasons ol { list-style: none; margin-top: var(--s3); }
-.reasons li { border-top: 1px solid var(--line); }
-.reasons ol button { display: flex; gap: var(--s4); width: 100%; padding: var(--s3) var(--s2); text-align: left; border-radius: var(--r-s); }
-.reasons ol button:disabled { opacity: 1; cursor: default; }
-.reasons ol button:hover:not(:disabled) { background: var(--ground); }
-.reasons ol button[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
+.reasons h3:not(.reason-head) { font-size: var(--text-m); margin-top: var(--s5); }
 .reasons ul { list-style: none; margin-top: var(--s2); }
 .reasons ul li { padding: var(--s2); }
-.reasons small { display: block; opacity: 0.75; }
-.rank { flex: none; width: 1.5ch; font-weight: 800; font-size: var(--text-l); line-height: 1.2; }
+.stage .to-form { display: none; align-self: flex-start; }
+.stage h1:focus { outline: none; }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
 .scan-extras > div > .alert { margin-bottom: var(--s3); }
 
+/* Verdict, shape and reasons in one view. */
+@media (min-width: 1200px) {
+  .scan-result[data-live] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); align-items: start; }
+  .scan-result[data-live] > * { grid-column: 2; }
+  .scan-result[data-live] > .alert { grid-column: 1 / -1; }
+  .scan-result[data-live] > .stage { grid-column: 1; grid-row: span 2; align-self: stretch; min-height: 0; padding: var(--s5); }
+  .scan-result[data-live] .stage h1 { font-size: 2.75rem; }
+  .scan-result[data-live] .stage > .form { width: calc(100% + 2 * var(--s5)); margin-inline: calc(-1 * var(--s5)); max-height: calc(100vh - 340px); }
+  .scan-result[data-live] .form text { font-size: 20px; }
+}
+
 @media (max-width: 960px) {
+  .stage .to-form { display: inline-flex; }
   .scan { grid-template-columns: minmax(0, 1fr); }
   .scan-inputs { grid-row: auto; }
   .stage { min-height: 0; padding: var(--s5) var(--s4); }
@@ -53,6 +57,6 @@
 
 @media (max-width: 560px) {
   .stage > .form { width: calc(100% + 28px); margin-inline: -14px; max-height: none; }
-  .form text { font-size: 19px; }
-  .form .form-caption { font-size: 18px; }
+  .stage .form text { font-size: 21px; }
+  .stage .form .form-caption { font-size: 20px; }
 }

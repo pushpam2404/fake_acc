@@ -114,7 +114,7 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
                 </button>
               )}
             </div>
-            <p className="made-up">Made-up demo accounts. Nothing is scored until you press the button.</p>
+            <p className="made-up">Made-up demo accounts.{!verdict && ' Nothing is scored until you press the button.'}</p>
             <p className="server-note" role="status">
               {SERVER_NOTE[health] ?? (scan.busy && health !== 'ready' ? 'The first answer can take about a minute.' : '')}
             </p>

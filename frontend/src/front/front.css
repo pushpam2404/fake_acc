@@ -40,8 +40,8 @@
 
 .about { padding: clamp(64px, 10vw, 140px) clamp(16px, 4vw, 56px) 0; max-width: 1280px; margin: 0 auto; }
 .about h2 { font-size: clamp(1.9rem, 3.8vw, 3.4rem); max-width: 18ch; }
-.compare > div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); margin-top: var(--s6); --form-halo: var(--ground); }
-.compare .form text { display: none; }
+.compare > div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s6); margin-top: var(--s5); }
+.compare .form-mark { display: block; width: min(100%, 320px); height: auto; margin: 0 auto var(--s4); }
 .compare figcaption h3 { font-size: var(--text-l); }
 .compare figcaption p { max-width: 40ch; color: var(--ink-2); margin-top: var(--s2); }
 .honest { display: grid; grid-template-columns: 5fr 7fr; gap: var(--s6); align-items: start; }

@@ -1,6 +1,5 @@
 import { AXES, NEUTRAL_RADII, axisRadii, missingAxes } from '../shape/geometry';
-import type { Press } from '../shape/Form';
-import { isRanked, reasonAxes, splitReasons, supportsAccount } from '../shape/reasons';
+import { isRanked, reasonPresses, splitReasons, supportsAccount } from '../shape/reasons';
 import type { Scan } from './useScan';
 
 /** What can honestly be drawn for the current inputs: the shape, and a verdict only if it is about them. */
@@ -15,11 +14,7 @@ export function readScan(scan: Scan, picked: number | null = null) {
   const { model, content } = splitReasons(live?.result.reasons ?? []);
   const ranked = isRanked(model);
   const chosen = picked !== null && picked < model.length ? picked : null;
-  const presses: Array<Press> = ranked
-    ? model.flatMap((reason, i) => (chosen === null || chosen === i
-      ? reasonAxes(reason).flatMap((a) => (axes.includes(a) ? [{ axis: axes.indexOf(a), rank: i + 1 }] : []))
-      : []))
-    : [];
+  const presses = ranked ? reasonPresses(model, axes, chosen) : [];
   return {
     live, unread, platform, features, axes, model, content, ranked, chosen, presses,
     radii: unread ? NEUTRAL_RADII : axisRadii(features, platform),

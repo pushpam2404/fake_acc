@@ -40,18 +40,17 @@ export function Inputs({ scan }: { scan: Scan }) {
 
       <fieldset className="samples">
         <legend>Demo accounts, made up</legend>
-        {PRESET_ACCOUNTS.filter((p) => p.platform === platform).map((p) => (
-          <button type="button" key={p.id} className="sample" aria-pressed={scan.presetId === p.id} onClick={() => scan.load(platform, p.id)}>
-            <FormMark radii={axisRadii(p.features, platform)} size={44} />
-            <span><strong>{p.name}</strong><small>{p.description}</small></span>
-          </button>
-        ))}
+        <div className="sample-row">
+          {PRESET_ACCOUNTS.filter((p) => p.platform === platform).map((p) => (
+            <button type="button" key={p.id} className="sample" title={p.description} aria-pressed={scan.presetId === p.id} onClick={() => scan.load(platform, p.id)}>
+              <FormMark radii={axisRadii(p.features, platform)} size={40} />
+              {p.name}
+            </button>
+          ))}
+        </div>
       </fieldset>
 
       <form className="metrics" onSubmit={(e) => { e.preventDefault(); void scan.score(); }}>
-        {scan.scored?.link === 'unread' && (
-          <p className="alert metrics-note">We couldn’t read this profile. Type its real followers, following and posts here, then score.</p>
-        )}
         <NumberInput scan={scan} field="followers" label="Followers" required />
         <NumberInput scan={scan} field="following" label="Following" required />
         <NumberInput scan={scan} field="post_count" label="Posts" required />

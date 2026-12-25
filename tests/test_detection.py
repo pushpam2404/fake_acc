@@ -79,6 +79,7 @@ def test_link_risk_goes_by_the_site_not_the_letters(url, level):
 @pytest.mark.parametrize("bio", [
     "Earn 5000 daily from home, guaranteed profit, DM to invest",
     "Part time job, work from home, pay registration fee 499",
+    "Data entry job, earn 30000 per month. Registration fee 499 only",
     "Refund and KYC help. Send your OTP on WhatsApp",
     "Aapka 25 lakh ka lottery prize laga hai, call karein",
     "Send 1 BTC get 2 BTC back",
@@ -93,6 +94,9 @@ def test_scam_bios_are_caught(bio):
     "Official account. Never share your OTP or PIN.",
     "Home baker, Pune. Orders on WhatsApp",
     "HR manager. Hiring! We never ask for a registration fee.",
+    "Jobs in Pune. No joining fee.",
+    "We never ask for a joining fee. See our jobs.",
+    "We're hiring. We don't take a security deposit.",
     "Blockchain engineer, crypto research, opinions mine",
     "Fixed Income investor, dad",
     "I hate the government and this whole corrupt police system",

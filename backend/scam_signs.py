@@ -41,7 +41,7 @@ TEXT_SIGNS = [
         r"refund\s+(?:\w+\s+){0,3}(?:help|kyc|whatsapp|call)\b", r"account\s+will\s+be\s+(?:deleted|suspended|blocked)\b",
         r"urgent\s+action\s+required\b", r"click\s+here\s+immediately\b")),
     (45, "paid job offers", "a job offer that asks the applicant to pay first.", _any(
-        r"(?:job|jobs|hiring|vacancy|work\s+from\s+home)\b[^.!?\n]{0,60}\b(?:registration|joining|security|processing)\s+(?:fees?|charges?|deposit)\b",
+        r"(?:job|jobs|hiring|vacancy|work\s+from\s+home)\b(?:(?!\b(?:no|never|not|without|zero)\b|n[\'’]t\b)[^\n]){0,80}\b(?:registration|joining|security|processing)\s+(?:fees?|charges?|deposit)\b",
         r"(?:registration|joining|security|processing)\s+(?:fees?|charges?|deposit)\b[^.!?\n]{0,60}\b(?:job|jobs|hiring|vacancy)\b",
         r"(?:like|watch)\s+(?:youtube\s+)?videos?\s+(?:and|to|&)\s+earn\b")),
     (45, "prizes", "news of a lottery or prize that has to be claimed.", _any(

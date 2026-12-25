@@ -112,12 +112,12 @@ def _serialize(case: Case) -> dict:
 def _build_evidence_summary(reasons: list[str]) -> str:
     """Derive a concise evidence summary from the SHAP reasons list."""
     if not reasons:
-        return "No specific forensic indicators recorded."
+        return "No reasons were recorded for this score."
     bullet_lines = "\n".join(f"  • {r}" for r in reasons[:6])
     return (
-        f"Automated forensic analysis identified {len(reasons)} behavioural indicator(s):\n"
+        f"Reasons behind this score ({len(reasons)}):\n"
         f"{bullet_lines}"
-        + ("\n  (and additional indicators)" if len(reasons) > 6 else "")
+        + ("\n  (and more)" if len(reasons) > 6 else "")
     )
 
 

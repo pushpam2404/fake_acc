@@ -35,7 +35,7 @@ export function ReportModal({
   const statusKey = toCaseStatus(report.status);
   const statusText = statusKey ? STATUS_LABELS[statusKey] : report.status;
   const classification = toClassification(report.classification);
-  const { model, content, ranked, radii } = caseReasonData(report.reasons, toPlatform(report.platform));
+  const { model, content, ranked, hasMapped, radii } = caseReasonData(report.reasons, toPlatform(report.platform));
 
   const handleCopy = async () => {
     try {
@@ -89,7 +89,7 @@ export function ReportModal({
               <span className="tag">{statusText}</span>
             </div>
           </div>
-          <FormMark radii={radii} size={72} />
+          <FormMark radii={radii} size={84} className={hasMapped ? undefined : 'case-mark-unmapped'} />
         </header>
 
         <dl className="report-facts">
@@ -112,7 +112,9 @@ export function ReportModal({
         </dl>
 
         <p className="report-shape-note">
-          Saved case reports do not include raw follower, following or post counts. The mark above starts from a neutral shape and shows where the ranked reasons push.
+          {hasMapped
+            ? 'No account numbers are saved, so each ranked reason dents a neutral shape equally to show where it presses, not how strongly.'
+            : 'No account numbers are saved and none of the reasons point to a shape feature, so this outline stays neutral and dashed.'}
         </p>
 
         <section className="report-section">

@@ -1,9 +1,15 @@
 import type { Press } from '../shape/Form';
-import { AXES, NEUTRAL_RADII, pressRadii } from '../shape/geometry';
+import { AXES, NEUTRAL_RADII } from '../shape/geometry';
 import type { Platform } from '../shape/geometry';
 import { isRanked, reasonAxes, splitReasons, supportsAccount } from '../shape/reasons';
 import type { Case, CaseStatus } from '../types';
 import type { Classification } from '../ui/verdict';
+
+// Neutral unpressed radius and equal dent depth for cases without stored numbers.
+// Form subtracts its own 0.16 press depth when dent=true, so drawerBase sits 0.16 above CASE_DENT.
+const CASE_BASE = 0.8;
+const CASE_DENT = 0.24;
+const FORM_PRESS_DEPTH = 0.16;
 
 export const STATUS_ORDER: ReadonlyArray<CaseStatus> = [
   'FLAGGED',
@@ -90,15 +96,25 @@ export function caseReasonData(reasons: ReadonlyArray<string>, platform: Platfor
   const allPressedAxes = dent && ranked
     ? [...new Set(model.flatMap((reason) => reasonAxes(reason).flatMap((axis) => (axes.includes(axis) ? [axes.indexOf(axis)] : []))))]
     : [];
+  const activePressedAxes = dent && ranked ? [...new Set(presses.map((p) => p.axis))] : [];
+  const hasMapped = allPressedAxes.length > 0;
+  const radii = hasMapped
+    ? axes.map((_, i) => (allPressedAxes.includes(i) ? CASE_DENT : CASE_BASE))
+    : NEUTRAL_RADII;
+  const formRadii = hasMapped
+    ? axes.map((_, i) => (activePressedAxes.includes(i) ? CASE_DENT + FORM_PRESS_DEPTH : CASE_BASE))
+    : NEUTRAL_RADII;
   return {
     axes,
     model,
     content,
     ranked,
     dent,
+    hasMapped,
     validChosen,
     presses,
-    radii: pressRadii(NEUTRAL_RADII, allPressedAxes),
+    radii,
+    formRadii,
   };
 }
 

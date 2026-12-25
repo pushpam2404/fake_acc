@@ -48,7 +48,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
           {cases.map((c) => {
             const nextStatus = NEXT_STATUS[c.status];
             const busy = updatingId === c.id;
-            const { radii } = caseReasonData(c.reasons, toPlatform(c.platform));
+            const { radii, hasMapped } = caseReasonData(c.reasons, toPlatform(c.platform));
             const waitAge = formatWaitAge(c.created_at);
             const hasUpdate = !isSameInstant(c.created_at, c.updated_at);
             const reviewer = c.reviewed_by && c.reviewed_by !== 'Unassigned' ? c.reviewed_by : null;
@@ -60,7 +60,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
                 onClick={() => onOpen(c)}
               >
                 <td className="cases-row-form">
-                  <FormMark radii={radii} size={44} />
+                  <FormMark radii={radii} size={56} className={hasMapped ? undefined : 'case-mark-unmapped'} />
                 </td>
                 <td className="cases-cell-account">
                   <button

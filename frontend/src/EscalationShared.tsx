@@ -22,7 +22,6 @@ export function StatusBadge({ status }: { status: CaseStatus }) {
   );
 }
 
-/** Plain summary sentence replacing the legacy stat-card row. */
 export function SummaryLine({ summary, loading }: { summary: CaseSummary | null; loading: boolean }) {
   if (loading && !summary) {
     return <p className="cases-summary muted">Loading case totals…</p>;
@@ -36,7 +35,7 @@ export function SummaryLine({ summary, loading }: { summary: CaseSummary | null;
       : ' No confirmed takedowns yet.';
   return (
     <p className="cases-summary">
-      <strong className="tnum">{summary.total_flagged}</strong> {summary.total_flagged === 1 ? 'case' : 'cases'} opened —{' '}
+      <strong className="tnum">{summary.total_flagged}</strong> {summary.total_flagged === 1 ? 'case' : 'cases'} opened:{' '}
       <strong className="tnum">{summary.pending_review}</strong> waiting for review,{' '}
       <strong className="tnum">{summary.reports_sent}</strong> {summary.reports_sent === 1 ? 'report' : 'reports'} sent,{' '}
       <strong className="tnum">{summary.takedowns_confirmed}</strong> {summary.takedowns_confirmed === 1 ? 'takedown' : 'takedowns'} confirmed.

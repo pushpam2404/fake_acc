@@ -115,7 +115,7 @@
   min-width: 1020px;
 }
 
-.cases-col-form { width: 68px; }
+.cases-col-form { width: 84px; }
 .cases-col-account { width: auto; }
 .cases-col-verdict { width: 155px; }
 .cases-col-status { width: 185px; }
@@ -141,7 +141,23 @@
 }
 
 .cases-row-form {
-  width: 68px;
+  width: 84px;
+}
+
+.case-mark-unmapped path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 16;
+  stroke-dasharray: 44 30;
+  stroke-linecap: round;
+}
+
+.case-form-unmapped .form > path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+  stroke-dasharray: 12 9;
+  stroke-linecap: round;
 }
 
 .cases-account-btn {
@@ -232,10 +248,11 @@
 .drawer-stage {
   display: flex;
   flex-direction: column;
-  gap: var(--s3);
-  padding: var(--s5);
+  gap: var(--s2);
+  padding: var(--s4) var(--s5);
   border-radius: var(--r-l);
   background: var(--surface);
+  overflow: hidden;
 }
 
 .drawer-stage[data-verdict] {
@@ -256,9 +273,10 @@
   max-width: 48ch;
 }
 
-.drawer-stage > .form {
-  max-width: 310px;
-  margin: var(--s2) auto 0;
+.drawer-form {
+  width: 100%;
+  max-width: 440px;
+  margin: -48px auto -36px;
 }
 
 .drawer-stage-note {
@@ -621,7 +639,7 @@
 
   .cases-table tbody tr {
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr);
+    grid-template-columns: 56px minmax(0, 1fr);
     gap: var(--s2) var(--s3);
     padding: var(--s4);
     border-bottom: 1px solid var(--line);
@@ -675,6 +693,10 @@
 
   .drawer-stage {
     padding: var(--s4);
+  }
+
+  .drawer-form {
+    margin: -28px auto -20px;
   }
 
   .drawer-stage .form > g > text {

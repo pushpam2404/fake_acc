@@ -16,7 +16,6 @@ import {
   toPlatform,
 } from './cases/caseShape';
 import { Form } from './shape/Form';
-import { NEUTRAL_RADII } from './shape/geometry';
 import { reasonAxes } from './shape/reasons';
 import type { Case, CaseReport, CaseStatus } from './types';
 import { Dialog } from './ui/Dialog';
@@ -63,7 +62,7 @@ export function CaseDrawer({
 
   const nextStatus = NEXT_STATUS[caseItem.status];
   const platform = toPlatform(caseItem.platform);
-  const { axes, model, content, ranked, dent, validChosen, presses } = caseReasonData(
+  const { axes, model, content, ranked, dent, hasMapped, validChosen, presses, formRadii } = caseReasonData(
     caseItem.reasons,
     platform,
     picked,
@@ -126,15 +125,23 @@ export function CaseDrawer({
         <p className="drawer-stage-lead">
           Risk score <strong className="tnum">{caseItem.risk_score.toFixed(1)}</strong> out of 100, where 100 is fake or bot.
         </p>
-        <Form
-          radii={NEUTRAL_RADII}
-          axes={axes}
-          presses={presses}
-          dent={dent}
-          label={`Neutral shape for @${caseItem.handle} showing where the ranked reasons push. ${verdictLabel}.`}
-        />
+        <div className={hasMapped ? 'drawer-form' : 'drawer-form case-form-unmapped'}>
+          <Form
+            radii={formRadii}
+            axes={axes}
+            presses={presses}
+            dent={dent}
+            label={
+              hasMapped
+                ? `Neutral shape for @${caseItem.handle} with equal dents where the ranked reasons push. ${verdictLabel}.`
+                : `Dashed neutral outline for @${caseItem.handle}; no ranked reasons map to a shape feature. ${verdictLabel}.`
+            }
+          />
+        </div>
         <p className="drawer-stage-note">
-          Saved cases do not store account numbers. This starts from a neutral shape and marks only where the ranked reasons push.
+          {hasMapped
+            ? 'No account numbers are saved, so each ranked reason dents a neutral shape equally to show where it presses, not how strongly.'
+            : 'No account numbers are saved and none of the reasons point to a shape feature, so this outline stays neutral and dashed.'}
         </p>
       </section>
 

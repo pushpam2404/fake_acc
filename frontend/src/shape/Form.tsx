@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AXIS_LABELS, SCALE, outline, polar, pressRadii, toPath } from './geometry';
 import type { Axis } from './geometry';
+import { reducedMotion } from '../ui/motion';
 import './form.css';
 
 /** A rank-numbered push on one axis. */
 export interface Press { axis: number; rank: number }
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** Spring the outline toward its target, writing straight to the path so React doesn't re-render per frame. */
 function useMembrane(target: Array<number>) {

@@ -1,8 +1,6 @@
 import type { MouseEvent } from 'react';
-import { PRESET_ACCOUNTS } from '../presets';
-import { axisRadii } from '../shape/geometry';
-import { FormMark } from '../shape/Form';
 import { navigate } from '../ui/route';
+import { Overlap } from './Overlap';
 
 const TOOL = [
   ['/app', 'Check one account', 'Type its numbers, or try a profile link. You get a verdict, a score and the reasons, and can export them as a PDF.'],
@@ -16,26 +14,13 @@ function follow(e: MouseEvent<HTMLAnchorElement>, to: string) {
   navigate(to);
 }
 
-function Specimen({ id, title, children }: { id: string; title: string; children: string }) {
-  const preset = PRESET_ACCOUNTS.find((p) => p.id === id);
-  if (!preset) { return null; }
-  return (
-    <figure>
-      <FormMark radii={axisRadii(preset.features, 'twitter')} size={360} />
-      <figcaption><h3>{title}</h3><p>{children}</p></figcaption>
-    </figure>
-  );
-}
-
 export function About() {
   return (
     <>
       <section className="about compare">
         <h2>Even numbers make a round shape. Lopsided ones make spikes.</h2>
-        <div>
-          <Specimen id="tw_genuine" title="In proportion">850 followers, 320 following, 340 posts, over three years old. A demo account.</Specimen>
-          <Specimen id="tw_bot" title="Out of proportion">12 followers, 4,500 following, 5,000 posts, two days old, no bio. A demo account.</Specimen>
-        </div>
+        <p className="meet-lede">Where the black shape leaves the dashed line, the account is out of proportion.</p>
+        <Overlap />
       </section>
 
       <section className="about honest">

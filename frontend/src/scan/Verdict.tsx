@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { FileDown, PencilLine, RotateCcw, Scale } from 'lucide-react';
 import { Form } from '../shape/Form';
+import { reducedMotion } from '../ui/motion';
 import { Reasons } from '../ui/Reasons';
 import { ErrorNote } from '../ui/States';
 import type { Health } from '../ui/useHealth';
@@ -12,7 +13,7 @@ import type { Scan } from './useScan';
 const PLATFORM_NAMES = { twitter: 'X', meta: 'Instagram and Facebook' };
 /** Below this the inputs and the verdict stack, so the page has to move to the answer. */
 const stacked = () => window.matchMedia('(max-width: 960px)').matches;
-const behavior = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+const behavior = (): ScrollBehavior => (reducedMotion() ? 'auto' : 'smooth');
 
 function toForm() {
   const input = document.querySelector<HTMLInputElement>('.metrics input');

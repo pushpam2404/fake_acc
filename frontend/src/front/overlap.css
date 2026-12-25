@@ -1,0 +1,31 @@
+.meet { --apart: 175px; margin-top: var(--s4); }
+.meet svg { view-timeline: --meet block; }
+.meet svg { display: block; width: min(100%, 540px); height: auto; margin: 0 auto; overflow: visible; }
+.meet-odd { fill: var(--ink); }
+.meet-under, .meet-dash { fill: none; }
+.meet-under { stroke: var(--ground); stroke-width: 8; }
+.meet-dash { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 9 7; }
+.meet text { fill: var(--ink); font-size: 17px; font-weight: 600; font-stretch: 80%; paint-order: stroke; stroke: var(--ground); stroke-width: 5px; stroke-linejoin: round; }
+.meet figcaption { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); margin-top: var(--s5); }
+.meet h3 { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-l); }
+.meet figcaption p { max-width: 40ch; color: var(--ink-2); margin-top: var(--s2); }
+.meet-key { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
+.meet-key[data-dashed] { background: none; border: 3px dashed var(--ink); }
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .meet-odd, .meet-even, .meet text { animation: linear both; animation-timeline: --meet; animation-range: entry 20% entry 90%; }
+    .meet-odd { animation-name: meet-from-right; }
+    .meet-even { animation-name: meet-from-left; }
+    .meet text { animation-name: meet-label; }
+  }
+}
+@keyframes meet-from-right { from { transform: translateX(var(--apart)); } }
+@keyframes meet-from-left { from { transform: translateX(calc(-1 * var(--apart))); } }
+@keyframes meet-label { 0%, 70% { opacity: 0; } }
+
+@media (max-width: 820px) {
+  .meet { --apart: 110px; }
+  .meet text { font-size: 22px; }
+  .meet figcaption { grid-template-columns: minmax(0, 1fr); }
+}

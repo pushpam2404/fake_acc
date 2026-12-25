@@ -96,7 +96,7 @@ export function Inputs({ scan }: { scan: Scan }) {
         <button type="submit" className="btn" disabled={scan.busy !== null || !url.trim()}>
           {scan.busy === 'url' ? <><span className="spinner" /> Scanning</> : 'Scan link'}
         </button>
-        <p>Public Instagram and Facebook pages usually work. X needs a connected login. You can also type the numbers yourself, and leave out what you don’t know.</p>
+        <p>Public Instagram and Facebook pages usually work. X needs a connected login, which only works when you run the app yourself. You can also type the numbers yourself, and leave out what you don’t know.</p>
       </form>
     </div>
   );

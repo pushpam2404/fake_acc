@@ -140,3 +140,24 @@ def test_closed_case_cannot_be_reopened(case_client):
         case_client.patch(f"/cases/{case['id']}/status", json={"status": nxt})
     back = case_client.patch(f"/cases/{case['id']}/status", json={"status": "FLAGGED"})
     assert back.status_code == 400
+
+
+def test_logins_are_refused_on_a_hosted_copy(monkeypatch):
+    monkeypatch.setenv("RENDER", "true")
+    saved = []
+    monkeypatch.setattr("backend.main.parse_and_import_session", lambda *a: saved.append(a))
+    monkeypatch.setattr("backend.main.revoke_session", lambda *a: saved.append(a))
+    body = {"platform": "twitter", "data": "auth_token=abc"}
+    for route in ("import", "revoke", "capture"):
+        assert client.post(f"/session/{route}", json=body).status_code == 403
+    assert saved == []
+    assert client.get("/session/status").json()["can_connect"] is False
+
+
+def test_logins_can_be_connected_on_your_own_computer(monkeypatch):
+    monkeypatch.delenv("RENDER", raising=False)
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.setattr("backend.main.parse_and_import_session", lambda *a: {"status": "captured"})
+    body = {"platform": "twitter", "data": "auth_token=abc"}
+    assert client.post("/session/import", json=body).status_code == 200
+    assert client.get("/session/status").json()["can_connect"] is True

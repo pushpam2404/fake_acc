@@ -1,3 +1,4 @@
+import os
 import re
 import math
 import logging
@@ -18,6 +19,9 @@ _embedding_model = None
 def get_embedding_model():
     """Loads the 384-dimensional dense neural embedding model."""
     global _embedding_model
+    # The model needs about 330 MB, which does not fit in Render's free 512 MB. Captions use TF-IDF there.
+    if os.environ.get("RENDER"):
+        return False
     if _embedding_model is None:
         try:
             logger.info("Initializing SentenceTransformer neural model (all-MiniLM-L6-v2)...")

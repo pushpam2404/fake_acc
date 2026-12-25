@@ -87,6 +87,7 @@ export interface SessionStatus {
   twitter: PlatformSessionInfo;
   instagram: PlatformSessionInfo;
   facebook: PlatformSessionInfo;
+  can_connect: boolean;
 }
 
 // ── Escalation & Case Management ────────────────────────────────────────────

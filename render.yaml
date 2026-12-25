@@ -1,12 +1,12 @@
 services:
   - type: web
-    name: sih1775-backend
+    name: fake_acc
     env: python
-    buildCommand: pip install --no-cache-dir -r backend/requirements.txt && cd frontend && npm install && npm run build
+    buildCommand: pip install --no-cache-dir -r backend/requirements.txt && playwright install chromium && cd frontend && npm install && npm run build
     startCommand: uvicorn backend.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: PYTHON_VERSION
-        value: 3.11.9
+        value: 3.12.12
       - key: TOKENIZERS_PARALLELISM
         value: "false"
       - key: PYTHONUNBUFFERED

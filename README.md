@@ -90,7 +90,7 @@ Other routes: `POST /analyze/batch`, `POST /analyze/batch/csv`, `POST /analyze/u
 
 ## Deployment
 
-The frontend is the Vite app in `frontend/`, which `frontend/vercel.json` configures for Vercel. `render.yaml` describes the backend as a Render web service and the `Dockerfile` builds the whole app (frontend and backend) for a container host. The repo cleanup did not touch any of these files.
+The frontend is the Vite app in `frontend/`, which `frontend/vercel.json` configures for Vercel. `render.yaml` describes the backend as a Render web service and the `Dockerfile` builds the whole app (frontend and backend) for a container host. Both install Chromium, which reading links needs. On a hosted copy, saved logins are switched off, because every visitor would share them, and on Render's free plan captions are compared with TF-IDF because the language model does not fit in 512 MB.
 
 ## Tests
 

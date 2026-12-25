@@ -18,6 +18,7 @@ class SessionStatusResponse(BaseModel):
     twitter: PlatformSessionInfo
     instagram: PlatformSessionInfo
     facebook: PlatformSessionInfo
+    can_connect: bool
 
 
 class AccountFeatures(BaseModel):

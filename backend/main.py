@@ -4,7 +4,7 @@ import io
 import logging
 import pandas as pd
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import Depends, FastAPI, HTTPException, UploadFile, File
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
@@ -16,6 +16,7 @@ from backend.schemas import (
     AccountFeatures, AnalyzeResponse, BatchRequest, ReportRequest, UrlRequest,
     SessionCaptureRequest, SessionImportRequest, SessionStatusResponse, PlatformSessionInfo,
 )
+from backend.hosting import is_hosted
 from backend.scoring import ScoringError, add_content_risk, score_account
 from backend.scraper_base import parse_platform_and_handle
 from models.features import RAW_COLUMNS
@@ -186,6 +187,14 @@ async def analyze_deep(payload: UrlRequest):
 # SESSION MANAGEMENT ENDPOINTS
 # ============================================================================
 
+def refuse_when_hosted() -> None:
+    if is_hosted():
+        raise HTTPException(
+            status_code=403,
+            detail="Logins are off on this hosted copy, because every visitor would share them. Run the app on your own computer to connect one.",
+        )
+
+
 @app.get("/session/status", response_model=SessionStatusResponse)
 def session_status():
     """
@@ -197,10 +206,11 @@ def session_status():
         twitter=PlatformSessionInfo(**raw["twitter"]),
         instagram=PlatformSessionInfo(**raw["instagram"]),
         facebook=PlatformSessionInfo(**raw["facebook"]),
+        can_connect=not is_hosted(),
     )
 
 
-@app.post("/session/capture")
+@app.post("/session/capture", dependencies=[Depends(refuse_when_hosted)])
 async def session_capture(payload: SessionCaptureRequest):
     """
     Launches a VISIBLE (non-headless) Playwright Chromium browser window.
@@ -229,17 +239,6 @@ async def session_capture(payload: SessionCaptureRequest):
         "instagram": lambda url: "instagram.com" in url and "/login" not in url and "/accounts" not in url,
         "facebook": lambda url: "facebook.com" in url and "/login" not in url and "/checkpoint" not in url,
     }
-
-    # Check if running in a headless cloud environment without a display
-    is_headless_cloud = bool(os.environ.get("RENDER")) or (sys.platform.startswith("linux") and not os.environ.get("DISPLAY"))
-    if is_headless_cloud:
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "Interactive browser login is only available when running the backend locally on your computer (localhost:8000). "
-                "Cloud deployments (like Render) run headlessly without a desktop display to open a pop-up browser window."
-            ),
-        )
 
     try:
         async with async_playwright() as p:
@@ -298,7 +297,7 @@ async def session_capture(payload: SessionCaptureRequest):
         raise HTTPException(status_code=500, detail=f"Session capture failed: {str(e)}")
 
 
-@app.post("/session/revoke")
+@app.post("/session/revoke", dependencies=[Depends(refuse_when_hosted)])
 def session_revoke(payload: SessionCaptureRequest):
     """
     Deletes the saved session for a platform.
@@ -312,12 +311,11 @@ def session_revoke(payload: SessionCaptureRequest):
     }
 
 
-@app.post("/session/import")
+@app.post("/session/import", dependencies=[Depends(refuse_when_hosted)])
 def session_import(payload: SessionImportRequest):
     """
     Directly imports session cookies, storageState JSON, or a raw session token.
-    Allows authenticating cloud-hosted backend instances (e.g. Render) where
-    interactive GUI pop-up windows cannot be opened.
+    For when the sign-in window is not an option. Refused on a hosted copy.
     """
     try:
         res = parse_and_import_session(payload.platform, payload.data)

@@ -1,5 +1,6 @@
 import { BatchView } from './BatchView';
 import { EscalationView } from './EscalationView';
+import { Front } from './front/Front';
 import { SessionManager } from './SessionManager';
 import { ScanView } from './scan/ScanView';
 import { useScan } from './scan/useScan';
@@ -12,10 +13,12 @@ export default function App() {
   const health = useHealth();
   const scan = useScan();
 
+  if (path === '/') { return <Front scan={scan} health={health} />; }
+
   const screen = path === '/app/batch' ? <BatchView onNavigateEscalation={() => navigate('/app/cases')} />
     : path === '/app/cases' ? <EscalationView />
     : path === '/app/sessions' ? <SessionManager />
     : <ScanView scan={scan} health={health} />;
 
-  return <Shell path={path === '/' ? '/app' : path} health={health}>{screen}</Shell>;
+  return <Shell path={path} health={health}>{screen}</Shell>;
 }

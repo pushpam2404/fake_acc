@@ -112,7 +112,8 @@ export function pressRadii(radii: ReadonlyArray<number>, pressed: ReadonlyArray<
 
 /** Twelve outline radii: the six axes plus a waist between each pair, pinched harder the less even the account is. */
 export function outline(radii: ReadonlyArray<number>, pressed: ReadonlyArray<number> = []): Array<number> {
-  const pinch = 0.42 * (Math.max(...radii) - Math.min(...radii));
+  // Ordinary numbers differ by up to 0.12 (see axisKnots), and that much still counts as even.
+  const pinch = 0.42 * Math.max(0, Math.max(...radii) - Math.min(...radii) - 0.12);
   const r = pressRadii(radii, pressed);
   return r.flatMap((a, i) => [a, ((a + r[(i + 1) % r.length]) / 2) * (1 - pinch)]);
 }

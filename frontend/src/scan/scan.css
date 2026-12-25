@@ -18,7 +18,7 @@
 .url-scan[data-brief] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding-top: var(--s4); margin-top: var(--s2); }
 
 /* The stage is exactly as tall as the window leaves, and the shape takes what the words don't. */
-.stage { --form-halo: var(--verdict, var(--surface)); --from: 62% 58%; container: stage / inline-size; position: relative; isolation: isolate; display: flex; flex-direction: column; height: var(--fit); padding: var(--s5); border-radius: var(--r-l); background: var(--surface); }
+.stage { --form-halo: transparent; --from: 62% 58%; container: stage / inline-size; position: relative; isolation: isolate; display: flex; flex-direction: column; height: var(--fit); padding: var(--s5); border-radius: var(--r-l); background: var(--surface); }
 .stage[data-verdict]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--verdict); }
 .stage-body { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(230px, 27%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--s5); }
 .stage h1 { grid-column: 1 / -1; font-size: clamp(2.5rem, 8.6cqw, 6.5rem); line-height: 0.95; font-stretch: 125%; }
@@ -80,7 +80,8 @@
   /* The panel fills the column down to the buttons, and the reasons share it out between them. */
   .scan-result[data-answer] > .reasons { display: flex; flex-direction: column; align-self: stretch; min-height: 0; overflow-y: auto; }
   .reasons > .reason-list { display: flex; flex: 1; flex-direction: column; }
-  .reasons > .reason-list > li { flex: 1 0 auto; max-height: 200px; }
+  .reasons > .reason-list > li { flex: 1 0 auto; max-height: 150px; }
+  .reasons > .reason-list button { font-size: clamp(var(--text-m), 1.75svh, 1.1875rem); }
 }
 
 @media (max-width: 960px) {

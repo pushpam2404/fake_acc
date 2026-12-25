@@ -18,10 +18,12 @@ export async function loadCases() {
 export const caseMark = (id: string) => document.querySelector<SVGElement>(`[data-case="${CSS.escape(id)}"] .form-mark`);
 
 /** Go to Cases with this case's row in view, and the shape landing on it. */
-export function showCase(id: string, from: SVGElement | null) {
+export async function showCase(id: string, from: SVGElement | null) {
+  // The row has to be there for the shape to land on; if the list can't load, Cases says so itself.
+  if (!keptCases.cases?.some((c) => c.id === id)) { await loadCases().catch(() => undefined); }
   keptCases.filter = 'ALL';
   keptCases.recentId = id;
-  return navigate('/app/cases', {
+  await navigate('/app/cases', {
     from,
     to: () => {
       const mark = caseMark(id);

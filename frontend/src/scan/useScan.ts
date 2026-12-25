@@ -3,7 +3,7 @@ import { analyzeAccount, analyzeUrl, createCase, downloadReport, errMsg } from '
 import { PRESET_ACCOUNTS } from '../presets';
 import type { Platform } from '../shape/geometry';
 import type { AccountFeatures, AnalyzeResponse } from '../types';
-import { loadCases, showCase } from '../cases/keptCases';
+import { showCase } from '../cases/keptCases';
 import { msToken, stageShape, transition } from '../ui/motion';
 import { useToasts } from '../ui/Toast';
 import { toForm } from './link';
@@ -145,8 +145,6 @@ export function useScan() {
         reasons: result.reasons ?? [],
       });
       setCaseId(id);
-      // The row has to be there for the shape to land on; if the list can't load, Cases says so itself.
-      await loadCases().catch(() => undefined);
       await showCase(id, stageShape());
     } catch (error_) {
       toasts.push(errMsg(error_, 'Could not open the case'), 'error');

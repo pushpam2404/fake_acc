@@ -44,13 +44,15 @@ export function EscalationView({
     if (recentTimer.current !== null) {
       window.clearTimeout(recentTimer.current);
     }
-    recentTimer.current = window.setTimeout(() => setRecentId(null), 2200);
+    recentTimer.current = window.setTimeout(() => {
+      keptCases.recentId = null;
+      setRecentId(null);
+    }, 2200);
   }, []);
 
   // A case just opened elsewhere arrives marked, once.
   useEffect(() => {
     if (keptCases.recentId) { flashRecent(keptCases.recentId); }
-    keptCases.recentId = null;
   }, [flashRecent]);
 
   useEffect(() => {

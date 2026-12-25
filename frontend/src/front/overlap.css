@@ -14,7 +14,7 @@
 
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .meet-odd, .meet-even, .meet text { animation: linear both; animation-timeline: --meet; animation-range: entry 20% entry 90%; }
+    .meet-odd, .meet-even, .meet text { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --meet; animation-range: entry 60% cover 50%; }
     .meet-odd { animation-name: meet-from-right; }
     .meet-even { animation-name: meet-from-left; }
     .meet text { animation-name: meet-label; }

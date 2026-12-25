@@ -45,6 +45,8 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
   const odd = (a: Account) => (filter === 'ALL' ? Boolean(a.score && a.score.classification !== 'REAL') : matches(a, filter));
   const field = [...accounts].sort((a, b) => Number(odd(b)) - Number(odd(a)) || risk(b) - risk(a));
   const led = accounts.filter(odd).length;
+  // Only "All" falls back to everything large; a filter nothing matches shows everything small and says so.
+  const big = led === 0 && filter === 'ALL' ? field.length : led;
   const chosen = (view === 'field' ? accounts : visible).find((a) => a.id === picked);
   const shown = chosen ?? (wide ? riskiest : undefined);
   const run = (a: Account) => { void openCase(a); };
@@ -92,14 +94,15 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
         </div>
       </div>
 
-      {view === 'field' && led > 0 && led < accounts.length && (
+      {view === 'field' && led < accounts.length && (led > 0 || filter !== 'ALL') && (
         <p role="status" className="batch-note">
-          {filter === 'ALL' ? `The ${led} that ${led === 1 ? 'needs' : 'need'} a look` : `The ${led} ${label(filter).toLowerCase()}`} {led === 1 ? 'is' : 'are'} first and large. The other {accounts.length - led} {accounts.length - led === 1 ? 'is' : 'are'} small.
+          {led === 0 ? `No rows under “${label(filter)}”. All ${accounts.length} are shown small.`
+            : `${filter === 'ALL' ? `The ${led} that ${led === 1 ? 'needs' : 'need'} a look` : `The ${led} ${label(filter).toLowerCase()}`} ${led === 1 ? 'is' : 'are'} first and large. The other ${accounts.length - led} ${accounts.length - led === 1 ? 'is' : 'are'} small.`}
         </p>
       )}
 
       <div className="batch-split">
-        {view === 'field' ? <Field accounts={field} big={led || field.length} selected={shown?.id} busy={false} onPick={pick} />
+        {view === 'field' ? <Field accounts={field} big={big} selected={shown?.id} busy={false} onPick={pick} />
           : visible.length === 0 ? <p className="batch-note">No rows with this verdict.</p>
             : <BatchTable accounts={visible} selected={shown?.id} opened={opened} opening={opening} onPick={pick} onOpenCase={run} />}
         {wide && detail && <aside className="batch-side" aria-label="Selected account">{detail}</aside>}

@@ -24,7 +24,7 @@ export function Reasons({ heading: Heading, reasons, axes, ranked, chosen, onPic
             <li key={reason}>
               <button type="button" data-rank={ranked ? i + 1 : undefined} disabled={!ranked} aria-pressed={chosen === i} onClick={() => onPick(chosen === i ? null : i)}>
                 {ranked && <span className="reason-rank tnum">{i + 1}</span>}
-                <span>{reason}<small>{spots.length > 0 ? `On the shape: ${spots.join(' and ')}` : 'Not part of the shape.'}</small></span>
+                <span>{reason}{spots.length === 0 ? <small>Not part of the shape.</small> : ranked && <small>On the shape: {spots.join(' and ')}</small>}</span>
               </button>
             </li>
           );

@@ -67,7 +67,6 @@ class AnalyzeResponse(BaseModel):
     reasons: List[str]
     username: Optional[str] = None
     display_name: Optional[str] = None
-    network_graph: Optional[dict] = None
     content_analysis: Optional[ContentAnalysis] = None
     posts: Optional[List[PostMediaItem]] = None
     avatar_url: Optional[str] = None

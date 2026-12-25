@@ -22,7 +22,6 @@ from backend.report_generator import build_pdf_report
 from backend.session_manager import get_all_session_status, save_session, revoke_session, parse_and_import_session
 from fastapi.responses import StreamingResponse
 from backend.content_analyser import analyze_multimodal_content
-from backend.network_analyser import analyze_profile_network
 from backend.osint_scraper import scrape_profile_data
 from backend.playwright_scraper import scrape_with_playwright
 from backend.cases import router as cases_router, create_tables
@@ -68,7 +67,6 @@ def analyze(features: AccountFeatures):
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
-    result["network_graph"] = None
     return result
 
 
@@ -226,9 +224,6 @@ async def analyze_url(payload: UrlRequest):
 
         _fuse_content(result, playwright_data, features)
 
-        result["network_graph"] = analyze_profile_network(
-            features["username"], result["platform"], result["risk_score"]
-        )
         return result
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))

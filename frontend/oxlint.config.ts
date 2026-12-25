@@ -8,7 +8,7 @@ export default defineConfig({
   overrides: [
     // Standard React 18 mount-fetch / prop-reset effects (no React Compiler).
     {
-      files: ['src/EscalationView.tsx', 'src/NetworkGraph.tsx', 'src/SessionManager.tsx'],
+      files: ['src/EscalationView.tsx', 'src/SessionManager.tsx'],
       rules: { 'react/set-state-in-effect': 'off' },
     },
   ],

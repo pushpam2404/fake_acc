@@ -1,4 +1,4 @@
-import { memo, useRef } from 'react';
+import { memo, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { FormMark } from '../shape/Form';
@@ -11,10 +11,11 @@ export function describe({ handle, score, error }: Account) {
   return `${handle}, ${VERDICTS[score.classification].label}, risk score ${score.risk_score.toFixed(1)}`;
 }
 
-const Tile = memo(function Tile({ account, selected, tabbable, onPick }: {
+const Tile = memo(function Tile({ account, selected, tabbable, onPick, onFocus }: {
   account: Account;
   selected: boolean;
   tabbable: boolean;
+  onFocus: (id: number) => void;
   onPick?: (id: number) => void;
 }) {
   const { score, error } = account;
@@ -30,6 +31,7 @@ const Tile = memo(function Tile({ account, selected, tabbable, onPick }: {
       title={describe(account)}
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onPick?.(account.id)}
+      onFocus={() => onFocus(account.id)}
     >
       {Icon && <Icon className="batch-tile-icon" size={16} strokeWidth={2.5} aria-hidden="true" />}
       <FormMark radii={account.radii} size={64} />
@@ -57,15 +59,12 @@ export function Field({ accounts, selected, busy, onPick }: {
   busy: boolean;
   onPick?: (id: number) => void;
 }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const stop = accounts.some((a) => a.id === selected) ? selected : accounts[0]?.id;
+  // The one tab stop: where focus last was, else the selected account, else the first.
+  const [last, setLast] = useState<number | null>(null);
+  const stop = [last, selected].find((id) => accounts.some((a) => a.id === id)) ?? accounts[0]?.id;
   return (
-    <div ref={ref} className="batch-field" data-busy={busy} role="group" aria-label="Accounts. Arrow keys move between them." onKeyDown={walk}
-      onFocus={(e) => {
-        for (const tile of ref.current?.querySelectorAll('button') ?? []) { tile.tabIndex = tile.matches(':focus') ? 0 : -1; }
-      }}
-    >
-      {accounts.map((a) => <Tile key={a.id} account={a} selected={a.id === selected} tabbable={a.id === stop} onPick={onPick} />)}
+    <div className="batch-field" data-busy={busy} role="group" aria-label="Accounts. Arrow keys move between them." onKeyDown={walk}>
+      {accounts.map((a) => <Tile key={a.id} account={a} selected={a.id === selected} tabbable={a.id === stop} onPick={onPick} onFocus={setLast} />)}
     </div>
   );
 }

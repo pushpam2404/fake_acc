@@ -2,6 +2,7 @@ import { AlertTriangle, RotateCcw } from 'lucide-react';
 import { Field } from './batch/Field';
 import { NEEDED } from './batch/parseCsv';
 import { Results } from './batch/Results';
+import { SAMPLE_NAME } from './batch/sample';
 import { Upload } from './batch/Upload';
 import { useBatch } from './batch/useBatch';
 import { ErrorNote, LoadingState } from './ui/States';
@@ -28,7 +29,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
           <div className="batch-file">
             <p>
               <strong>{file.name}</strong>
-              <span className="muted">{columns ? count : 'Reading'}</span>
+              <span className="muted">{columns ? count : 'Reading'}{file.name === SAMPLE_NAME && ', made up'}</span>
             </p>
             {!scored && !loading && columns && (
               <button type="button" className="btn btn-primary" onClick={() => { void batch.score(); }}>Score {count}</button>
@@ -36,15 +37,19 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
             <button type="button" className="btn" onClick={batch.reset}><RotateCcw size={16} /> Choose another file</button>
           </div>
 
+          {absent.length > 0 && (
+            <p className="batch-note">
+              <AlertTriangle size={16} aria-hidden="true" />
+              No {absent.join(' or ')} column. The model counts it as 0 for every account, and the shapes are drawn plain.
+            </p>
+          )}
+
           {!scored && (
             <>
               <p role="status" className="batch-note">
                 {loading ? <><span className="spinner" /> <span>Scoring. The free server sleeps when idle, so the first answer can take about a minute.</span></>
                   : accounts.length > 0 ? 'Not scored yet.' : ''}
               </p>
-              {absent.length > 0 && (
-                <p className="batch-note"><AlertTriangle size={16} aria-hidden="true" /> No {absent.join(' or ')} column, so these rows are drawn plain.</p>
-              )}
               {accounts.length > 0 ? <Field accounts={accounts} busy={loading} />
                 : columns ? <p className="batch-note">There are no rows under the header in this file.</p>
                   : <LoadingState label="Reading the file" />}

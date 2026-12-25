@@ -3,7 +3,7 @@ import { Download, FileUp } from 'lucide-react';
 import { FormMark } from '../shape/Form';
 import { axisRadii } from '../shape/geometry';
 import { readAccounts } from './parseCsv';
-import { SAMPLE_CSV } from './sample';
+import { SAMPLE_CSV, SAMPLE_NAME } from './sample';
 
 /** First visit: where the file goes, what it needs, and the sample drawn as the field it will become. */
 export function Upload({ onFile }: { onFile: (file: File) => void }) {
@@ -41,10 +41,10 @@ export function Upload({ onFile }: { onFile: (file: File) => void }) {
         </label>
 
         <div className="batch-buttons">
-          <button type="button" className="btn" onClick={() => onFile(new File([SAMPLE_CSV], 'sample_accounts.csv', { type: 'text/csv' }))}>
+          <button type="button" className="btn" onClick={() => onFile(new File([SAMPLE_CSV], SAMPLE_NAME, { type: 'text/csv' }))}>
             Score the sample file
           </button>
-          <a className="batch-link" href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE_CSV)}`} download="sample_accounts.csv">
+          <a className="batch-link" href={`data:text/csv;charset=utf-8,${encodeURIComponent(SAMPLE_CSV)}`} download={SAMPLE_NAME}>
             <Download size={16} aria-hidden="true" /> Download it
           </a>
         </div>

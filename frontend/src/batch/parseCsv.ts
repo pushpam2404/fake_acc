@@ -2,12 +2,15 @@ import type { AccountFeatures } from '../types';
 
 export interface CsvAccount {
   handle: string;
-  /** null when the row lacks a readable followers, following or post_count, so it can't be drawn. */
+  /** null when the file has no followers, following or post_count column, so rows can't be drawn. */
   features: AccountFeatures | null;
 }
 
 export const NEEDED = ['followers', 'following', 'post_count'] as const;
 const OPTIONAL = ['verified', 'account_age_days', 'description_length', 'has_profile_pic', 'bio_length'] as const;
+
+// What pandas reads as empty; the API then scores it as 0.
+const BLANK = new Set(['', 'n/a', 'N/A', 'NA', '#N/A', 'null', 'NULL', 'NaN', 'nan', 'None']);
 
 /** Splits the way pandas does: quoted commas and newlines, CRLF, BOM, blank lines skipped. */
 export function parseCsv(text: string): Array<Array<string>> {
@@ -41,12 +44,15 @@ export function readAccounts(text: string) {
   const [header = [], ...lines] = parseCsv(text);
   const accounts = lines.map((line, i): CsvAccount => {
     const cells = new Map(header.map((name, c) => [name, line[c]?.trim() ?? '']));
-    // The API scores a blank cell as 0, so it is drawn as 0.
-    const number = (name: string) => (cells.has(name) ? Number(cells.get(name)) : Number.NaN);
+    const number = (name: string) => {
+      const cell = cells.get(name);
+      return cell === undefined ? Number.NaN : BLANK.has(cell) ? 0 : Number(cell);
+    };
     const username = cells.get('username') || cells.get('account_id');
     const handle = username || `row ${i + 1}`;
-    const [followers, following, post_count] = NEEDED.map(number);
-    if (![followers, following, post_count].every(Number.isFinite)) { return { handle, features: null }; }
+    if (!NEEDED.every((n) => cells.has(n))) { return { handle, features: null }; }
+    // The model counts an unreadable value in these three as 0.
+    const [followers, following, post_count] = NEEDED.map((n) => (Number.isFinite(number(n)) ? number(n) : 0));
     const extra = Object.fromEntries(OPTIONAL.flatMap((n) => (Number.isFinite(number(n)) ? [[n, number(n)]] : [])));
     return { handle, features: { followers, following, post_count, ...extra, username } };
   });

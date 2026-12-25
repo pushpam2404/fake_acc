@@ -4,7 +4,7 @@ import { NEUTRAL_RADII, axisRadii } from '../shape/geometry';
 import type { Platform } from '../shape/geometry';
 import type { BatchResult } from '../types';
 import { useToasts } from '../ui/Toast';
-import { readAccounts } from './parseCsv';
+import { NEEDED, readAccounts } from './parseCsv';
 import type { CsvAccount } from './parseCsv';
 
 /** One CSV row. `score` and `error` are both unset until the API answers. */
@@ -77,8 +77,11 @@ export function useBatch() {
     setLoading(true);
     const text = await next.text();
     if (ticket !== run.current) { return; }
-    setCsv(readAccounts(text));
-    await score(next);
+    const read = readAccounts(text);
+    setCsv(read);
+    // A missing column would be scored as 0 for every account, so that needs a deliberate press.
+    if (NEEDED.some((c) => !read.columns.includes(c))) { setLoading(false); }
+    else { await score(next); }
   };
 
   const score = async (target = file) => {

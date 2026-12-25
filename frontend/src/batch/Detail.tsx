@@ -41,20 +41,7 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
           </>}
         </p>
         {error && <p>The API said: {error}. Fix that row and upload the file again.</p>}
-        {features ? (
-          <Form
-            radii={account.radii}
-            axes={axes}
-            presses={presses}
-            dent={!supportsAccount(reasons)}
-            unlabelled={missingAxes(features, platform)}
-            label={`Shape of the account: ${axes.join(', ')}.`}
-          />
-        ) : <p>This row can’t be drawn: it needs readable followers, following and post_count.</p>}
-      </section>
-
-      {score && (
-        <>
+        {score && (
           <div className="batch-next">
             {score.classification === 'REAL' ? <p>No case needed. The model reads this account as likely real.</p>
               : opened ? (
@@ -68,7 +55,20 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
                 </button>
               )}
           </div>
+        )}
+        {features ? (
+          <Form
+            radii={account.radii}
+            axes={axes}
+            presses={presses}
+            dent={!supportsAccount(reasons)}
+            unlabelled={missingAxes(features, platform)}
+            label={`Shape of the account: ${axes.join(', ')}.`}
+          />
+        ) : <p>Not drawn: the file has no followers, following or post_count column.</p>}
+      </section>
 
+      {score && (
           <section className="batch-reasons">
             <h3>Why, strongest first</h3>
             {reasons.length === 0 ? <p className="muted">The model gave no reasons for this one.</p> : (
@@ -84,7 +84,6 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
               </ol>
             )}
           </section>
-        </>
       )}
     </div>
   );

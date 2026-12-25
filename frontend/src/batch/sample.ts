@@ -1,4 +1,6 @@
 /** Made-up accounts. A mix of even and lopsided rows so the field has something to show. */
+export const SAMPLE_NAME = 'sample_accounts.csv';
+
 export const SAMPLE_CSV = `username,followers,following,post_count,verified,account_age_days,description_length
 maya_reads,640,410,512,0,1460,88
 ravi.codes,1280,390,903,0,2100,104

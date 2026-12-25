@@ -2,7 +2,7 @@
 backend/seed_cases.py
 =====================
 Seeds the cases.db with 8-10 realistic mock cases spanning all four statuses
-and both platforms. Called once on startup if the table is empty.
+and both platforms. Every person, office and account in them is invented. Called once on startup if the table is empty.
 
 Handle names and reason text match the style in frontend/src/presets.ts
 so the demo dashboard is never empty on first load.
@@ -55,12 +55,12 @@ SEED_CASES = [
     },
     {
         "platform": "twitter",
-        "handle": "official_pmoindia_real",
+        "handle": "official_relief_board_real",
         "risk_score": 88.4,
         "classification": "FAKE",
         "reasons": [
             "In the posts and bio: The handle starts with 'official_' and names a government office, which is how impersonators pose.",
-            "In the posts and bio: The name shown and the handle do not match @PMOIndia, the account it claims to be.",
+            "In the posts and bio: The name shown is 'National Relief Board', but the handle does not match the office it claims to be.",
             "The account is only 14 days old. Fake government accounts are often this new.",
             "The username uses words like 'official' and 'real' to claim authority.",
             "It claims to be an official government channel but has no verified badge.",
@@ -73,11 +73,11 @@ SEED_CASES = [
     },
     {
         "platform": "twitter",
-        "handle": "reel_virat_kohli_official",
+        "handle": "reel_arjun_velani_official",
         "risk_score": 91.2,
         "classification": "FAKE",
         "reasons": [
-            "In the posts and bio: The name shown is 'Virat Kohli', but 'reel_virat_kohli_official' is not the real handle.",
+            "In the posts and bio: The name shown is 'Arjun Velani', an actor, but 'reel_arjun_velani_official' is not the real handle.",
             "In the posts and bio: The handle adds 'reel_' and 'official', a common way to copy celebrities.",
             "1,988 followers vs 48,000 following, the reverse of what a celebrity would have.",
             "Only 2 posts, on an account posing as a public figure with millions of followers.",
@@ -111,12 +111,12 @@ SEED_CASES = [
     },
     {
         "platform": "meta",
-        "handle": "up9o_official_rohit_singh",
+        "handle": "up9o_official_kabir_sen",
         "risk_score": 96.5,
         "classification": "FAKE",
         "reasons": [
-            "In the posts and bio: The name shown is 'virat.kohli' but the handle is 'up9o_official_rohit_singh'. The two share nothing, so it is copying a celebrity.",
-            "In the posts and bio: The profile picture is copied from the verified Instagram account of Virat Kohli.",
+            "In the posts and bio: The name shown is 'arjun.velani' but the handle is 'up9o_official_kabir_sen'. The two share nothing, so it is copying a celebrity.",
+            "In the posts and bio: The profile picture is copied from the verified Instagram account of Arjun Velani.",
             "In the posts and bio: The handle puts 'official_' next to an unrelated name.",
             "Only 2 posts and 1,988 followers, typical of a newly set up copycat account.",
             "It claims to be a verified public figure but has no verification badge.",

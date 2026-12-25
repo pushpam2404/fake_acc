@@ -85,6 +85,11 @@ def test_link_risk_goes_by_the_site_not_the_letters(url, level):
     "Send 1 BTC get 2 BTC back",
     "Instant personal loan without CIBIL, apply now",
     "We recover lost crypto funds, contact on Telegram",
+    "Invest 1000 and get 10000 in 1 hour",
+    "Ghar baithe kamaye 5000 rozana",
+    "DM me to make money from home",
+    "Part time job, daily payment 3000, contact on telegram",
+    "Your account will be permanently disabled, verify here",
 ])
 def test_scam_bios_are_caught(bio):
     assert text_signs(bio)

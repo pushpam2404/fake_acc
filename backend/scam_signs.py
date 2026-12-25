@@ -26,7 +26,10 @@ TEXT_SIGNS = [
         r"earn\s+(?:up\s?to\s+)?" + _AMOUNT + r"\s*(?:\w+\s+){0,2}(?:daily|weekly|per\s+(?:day|week)|a\s+day|/\s?day)\b",
         r"double\s+your\s+(?:money|investment|btc|bitcoin|sol|eth|crypto)\b",
         r"send\s+" + _AMOUNT + r"\s*\w*\s+(?:and\s+)?(?:get|receive)\s+(?:back\s+)?\d",
-        r"(?:cash\s?app|paypal)\s+flips?\b", r"\d+x\s+(?:returns?|profits?)\b")),
+        r"(?:cash\s?app|paypal)\s+flips?\b", r"\d+x\s+(?:returns?|profits?)\b",
+        r"invest\s+" + _AMOUNT + r"\s*(?:and\s+)?(?:get|receive|earn)\s+(?:back\s+)?" + _AMOUNT,
+        r"ghar\s+baithe\s+(?:\w+\s+){0,3}(?:kamaye\w*|kamao|kamaiye)\b",
+        r"dm\s+me\b[^.!?\n]{0,30}\b(?:make|earn)\s+money\b")),
     (45, "stock and betting tips", "paid stock or betting tips, which often lead to a private group.", _any(
         r"intraday\s+calls\b", r"sure\s?shot\s+(?:calls?|tips?|profit)\b", r"jackpot\s+calls?\b", r"stock\s+tips\b",
         r"(?:trading|forex|crypto)\s+signals?\b", r"satta\s?matka\b", r"matka\s+result\b", r"(?:cricket|ipl)\s+betting\b", r"(?:get|online|best)\s+(?:\w+\s+)?(?:cricket|ipl)\s+id\b")),
@@ -38,12 +41,13 @@ TEXT_SIGNS = [
         r"otp\s+(?:batay\w+|bataiye|bhej\w+|dijiye)\b")),
     (40, "fake support", "pressure to fix an account, KYC or refund problem.", _any(
         r"kyc\s+(?:\w+\s+){0,2}(?:help|updates?|expired|pending|blocked|suspended|verification)\b",
-        r"refund\s+(?:\w+\s+){0,3}(?:help|kyc|whatsapp|call)\b", r"account\s+will\s+be\s+(?:deleted|suspended|blocked)\b",
+        r"refund\s+(?:\w+\s+){0,3}(?:help|kyc|whatsapp|call)\b", r"account\s+will\s+be\s+(?:permanently\s+)?(?:deleted|suspended|blocked|disabled)\b",
         r"urgent\s+action\s+required\b", r"click\s+here\s+immediately\b")),
     (45, "paid job offers", "a job offer that asks the applicant to pay first.", _any(
         r"(?:job|jobs|hiring|vacancy|work\s+from\s+home)\b(?:(?!\b(?:no|never|not|without|zero)\b|n[\'’]t\b)[^\n]){0,80}\b(?:registration|joining|security|processing)\s+(?:fees?|charges?|deposit)\b",
         r"(?:registration|joining|security|processing)\s+(?:fees?|charges?|deposit)\b[^.!?\n]{0,60}\b(?:job|jobs|hiring|vacancy)\b",
-        r"(?:like|watch)\s+(?:youtube\s+)?videos?\s+(?:and|to|&)\s+earn\b")),
+        r"(?:like|watch)\s+(?:youtube\s+)?videos?\s+(?:and|to|&)\s+earn\b",
+        r"part[- ]time\s+(?:job|work)\b[^\n]{0,40}\bdaily\s+(?:payment|payout|salary|income)\b")),
     (45, "prizes", "news of a lottery or prize that has to be claimed.", _any(
         r"(?:lottery|lucky\s+draw|kbc)\b[^.!?\n]{0,50}\b(?:won|winners?|lakhs?|crores?|prize|claim|laga|lagi)\b",
         r"(?:you|u)\s+(?:have\s+|'ve\s+)?won\b[^.!?\n]{0,40}\b(?:prize|lottery|iphone|cash|gift)\b",

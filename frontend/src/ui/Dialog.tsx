@@ -8,8 +8,12 @@ export function Dialog({ title, onClose, drawer = false, children }: { title: Re
   const titleId = useId();
   useEffect(() => {
     const el = ref.current;
+    const opener = document.querySelector<HTMLElement>(':focus');
     el?.showModal();
-    return () => el?.close();
+    return () => {
+      el?.close();
+      if (opener?.isConnected) { opener.focus(); }
+    };
   }, []);
   return (
     <dialog
@@ -18,6 +22,13 @@ export function Dialog({ title, onClose, drawer = false, children }: { title: Re
       className={drawer ? 'dialog dialog-drawer' : 'dialog'}
       onCancel={(e) => { e.preventDefault(); onClose(); }}
       onClick={(e) => { if (e.target === ref.current) { onClose(); } }}
+      // Chromium cascades one Escape to every open dialog, so it is handled here before it becomes a close request.
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') { return; }
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }}
     >
       <div className="dialog-head">
         <div id={titleId}>{title}</div>

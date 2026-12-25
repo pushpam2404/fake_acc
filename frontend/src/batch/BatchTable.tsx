@@ -23,7 +23,7 @@ const COLUMNS: ReadonlyArray<[Key, string]> = [
 export function BatchTable({ accounts, selected, opened, opening, onPick, onOpenCase }: {
   accounts: ReadonlyArray<Account>;
   selected?: number;
-  opened: ReadonlySet<number>;
+  opened: ReadonlyMap<number, string>;
   opening: ReadonlySet<number>;
   onPick: (id: number) => void;
   onOpenCase: (account: Account) => void;

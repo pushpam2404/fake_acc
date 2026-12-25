@@ -25,6 +25,9 @@ const emptyStatus: SessionStatus = {
   can_connect: true,
 };
 
+/** Outlives the screen, so coming back shows the last known state while it is checked again. */
+let kept: SessionStatus | null = null;
+
 function formatDate(iso: string | null): string {
   if (!iso) { return 'Never'; }
   try { return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }); }
@@ -74,13 +77,13 @@ function PlatformRow({ platform, info, isCapturing, onConnect, onRevoke, onImpor
 }
 
 export function SessionManager({ onSessionChange }: { onSessionChange?: () => void }) {
-  const [status, setStatus] = useState<SessionStatus>(emptyStatus);
+  const [status, setStatus] = useState<SessionStatus>(kept ?? emptyStatus);
   const [capturingPlatform, setCapturingPlatform] = useState<Platform | null>(null);
   const [message, setMessage] = useState<{ type: 'success' | 'error' | 'info'; text: string } | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(kept === null);
 
   const loadStatus = useCallback(async () => {
-    try { const current = await getSessionStatus(); if (current) { setStatus(current); } }
+    try { const current = await getSessionStatus(); if (current) { kept = current; setStatus(current); } }
     catch { /* Backend may be offline or unreachable on remote hosting. */ }
     finally { setLoading(false); }
   }, []);

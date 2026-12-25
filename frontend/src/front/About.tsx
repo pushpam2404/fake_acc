@@ -1,5 +1,4 @@
-import type { MouseEvent } from 'react';
-import { navigate } from '../ui/route';
+import { follow } from '../ui/route';
 import { Lineup } from './Lineup';
 import { Overlap } from './Overlap';
 
@@ -8,12 +7,6 @@ const TOOL = [
   ['/app/batch', 'Check a whole list', 'Upload a CSV with one account per row.'],
   ['/app/cases', 'Follow up', 'Open a case on a flagged account and move it from flagged to under review, report sent and takedown confirmed.'],
 ] as const;
-
-function follow(e: MouseEvent<HTMLAnchorElement>, to: string) {
-  if (e.metaKey || e.ctrlKey || e.shiftKey) { return; }
-  e.preventDefault();
-  navigate(to);
-}
 
 export function About() {
   return (

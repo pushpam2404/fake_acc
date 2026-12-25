@@ -3,11 +3,10 @@ import { ArrowRight } from 'lucide-react';
 import { PRESET_ACCOUNTS } from '../presets';
 import { NEUTRAL_RADII, axisRadii, pressRadii } from '../shape/geometry';
 import { Form, FormMark } from '../shape/Form';
-import { pullable, readValue } from '../shape/pull';
 import { readScan } from '../scan/reading';
 import type { Scan } from '../scan/useScan';
 import { ErrorNote } from '../ui/States';
-import { navigate } from '../ui/route';
+import { follow, navigate } from '../ui/route';
 import type { Health } from '../ui/useHealth';
 import { VERDICTS } from '../ui/verdict';
 import { About } from './About';
@@ -27,21 +26,6 @@ const SERVER_NOTE: Partial<Record<Health, string>> = {
   unreachable: 'The server is not answering. The shape still works; scoring does not for now.',
 };
 
-function captions(scan: Scan, axes: ReturnType<typeof readScan>['axes']) {
-  return axes.map((axis) => {
-    if (axis === 'handle') {
-      const digits = scan.form.username?.match(/\d/g)?.length ?? 0;
-      return digits === 0 ? 'no digits' : `${digits} ${digits === 1 ? 'digit' : 'digits'}`;
-    }
-    const rule = pullable(axis, scan.platform);
-    if (!rule) { return undefined; }
-    const value = readValue(scan.form, rule.field);
-    if (value === undefined) { return 'not set'; }
-    if (axis === 'bio') { return value === 0 ? 'empty' : `${value} characters`; }
-    return `${value.toLocaleString('en-US')}${rule.unit === 'days' ? (value === 1 ? ' day' : ' days') : ''}`;
-  });
-}
-
 function Result({ scan, marked }: { scan: Scan; marked: boolean }) {
   const { live, model, ranked } = readScan(scan);
   if (!live) { return null; }
@@ -55,14 +39,18 @@ function Result({ scan, marked }: { scan: Scan; marked: boolean }) {
   );
 }
 
+let introduced = false;
+
 export function Front({ scan, health }: { scan: Scan; health: Health }) {
-  const { live, axes, presses, dent, radii, unlabelled, platform } = readScan(scan);
+  const { live, axes, presses, dent, radii, unlabelled, captions, platform } = readScan(scan);
   const verdict = live?.result.classification;
   // Only the strongest reason is written out here, so only its marker is drawn.
   const pointed = presses.filter((p) => p.rank === 1);
   // Start round and spring into the account's shape, so the first thing seen is the form being made.
-  const [arrived, setArrived] = useState(false);
+  // Only on the first load: coming back, the shape is already travelling here.
+  const [arrived, setArrived] = useState(introduced);
   useEffect(() => {
+    introduced = true;
     const frame = requestAnimationFrame(() => setArrived(true));
     return () => cancelAnimationFrame(frame);
   }, []);
@@ -72,7 +60,7 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
     <div className="front">
       <header className="front-head">
         <span className="brand"><FormMark radii={[1, 0.45, 0.85, 0.6, 0.95, 0.5]} size={30} /> Fake account detector</span>
-        <a className="btn btn-s" href="/app" onClick={(e) => { e.preventDefault(); navigate('/app'); }}>Check yours</a>
+        <a className="btn btn-s" href="/app" onClick={(e) => follow(e, '/app')}>Check yours</a>
       </header>
 
       <main>
@@ -84,13 +72,13 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
           </div>
 
           <div className="hero-form">
-            <Form radii={shown} axes={axes} presses={pointed} dent={dent} unlabelled={unlabelled} captions={captions(scan, axes)} label="The account’s shape. Each point is a slider.">
+            <Form radii={shown} axes={axes} presses={pointed} dent={dent} unlabelled={unlabelled} captions={captions} label="The account’s shape. Each point is a slider.">
               <Handles scan={scan} axes={axes} radii={pressRadii(shown, dent ? pointed.map((p) => p.axis) : [])} platform={platform} />
             </Form>
           </div>
 
           <div className="hero-act">
-            {!verdict && <p className="hero-lede">This shape is one account’s numbers. Round means balanced, spikes mean lopsided. Drag a point to try.</p>}
+            {!verdict && <p className="hero-lede">This shape is one account’s numbers. Round means in proportion. A spike is a number that’s too big for the rest, a dent is something missing. Drag a point to try.</p>}
             <div className="front-samples" role="group" aria-label="Made-up demo accounts">
               {SAMPLES.map(([id, name]) => {
                 const preset = PRESET_ACCOUNTS.find((p) => p.id === id);
@@ -106,9 +94,9 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
             {scan.error && <ErrorNote>{scan.error}</ErrorNote>}
             <div className="hero-buttons">
               {verdict ? (
-                <button type="button" className="btn btn-primary" onClick={() => navigate('/app')}>See every reason <ArrowRight size={16} /></button>
+                <button type="button" className="btn btn-primary" onClick={() => { void navigate('/app'); }}>See every reason <ArrowRight size={16} /></button>
               ) : (
-                <button type="button" className="btn btn-primary" disabled={scan.busy !== null} onClick={() => { void scan.score(); }}>
+                <button type="button" className="btn btn-primary" disabled={scan.busy !== null} onClick={() => { void navigate('/app'); void scan.score(); }}>
                   {scan.busy ? <><span className="spinner" /> Scoring</> : 'Score this account'}
                 </button>
               )}

@@ -4,13 +4,12 @@ import { NEEDED } from './batch/parseCsv';
 import { Results } from './batch/Results';
 import { SAMPLE_NAME } from './batch/sample';
 import { Upload } from './batch/Upload';
-import { useBatch } from './batch/useBatch';
+import type { Batch } from './batch/useBatch';
 import { ErrorNote, LoadingState } from './ui/States';
 import { Toasts } from './ui/Toast';
 import './batch/batch.css';
 
-export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () => void }) {
-  const batch = useBatch();
+export function BatchView({ batch }: { batch: Batch }) {
   const { file, accounts, columns, loading, error, scored, toasts } = batch;
   const count = `${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}`;
   const absent = columns ? NEEDED.filter((c) => !columns.includes(c)) : [];
@@ -19,7 +18,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
     <div className="batch">
       <header>
         <h1 className="page-title">Check a list</h1>
-        {!scored && <p className="page-lede">Check a whole list of accounts at once. Each shape is drawn from that account’s numbers: the lopsided ones are out of proportion.</p>}
+        {!scored && <p className="page-lede">Check a whole list of accounts at once. Each shape is drawn from that account’s numbers: round is in proportion, spikes and dents are not.</p>}
       </header>
 
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -56,7 +55,7 @@ export function BatchView({ onNavigateEscalation }: { onNavigateEscalation: () =
             </>
           )}
 
-          {scored && <Results batch={batch} onCases={onNavigateEscalation} />}
+          {scored && <Results batch={batch} />}
         </>
       )}
 

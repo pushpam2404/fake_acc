@@ -18,55 +18,82 @@ export const AXIS_LABELS: Record<Axis, string> = {
   handle: 'Username',
 };
 
-/** Where an input we don't have sits: a plain middle, neither bulge nor dent. */
-const NEUTRAL = 0.7;
+/** Where an ordinary number sits, and any input we don't have: neither bulge nor dent. */
+const NEUTRAL = 0.74;
 const PRESS_DEPTH = 0.16;
 
-const clamp = (v: number) => Math.min(1, Math.max(0, v));
-const logScale = (v: number, full: number) => clamp(Math.log10(1 + Math.max(0, v)) / Math.log10(1 + full));
+/**
+ * [value, radius] pairs, both rising, read forwards to draw and backwards to drag. Ordinary numbers share a nearly
+ * flat stretch around NEUTRAL, tilted just enough that a drag still lands on one number. Below it is a dent for
+ * something missing or tiny; above it a spike for something out of proportion.
+ */
+type Knots = ReadonlyArray<readonly [number, number]>;
 
-function axisValue(axis: Axis, f: AccountFeatures): number | null {
+export function axisKnots(axis: Axis, f: AccountFeatures): Knots {
   switch (axis) {
     case 'followers': {
-      return logScale(f.followers, 5000);
+      return [[0, 0.22], [10, 0.36], [100, 0.62], [1000, 0.73], [1_000_000, 0.8]];
     }
     case 'following': {
-      return logScale(f.following, 2000);
+      // Judged against followers. The floor keeps a small new account from looking lopsided.
+      const base = Math.max(Number.isFinite(f.followers) ? f.followers : 0, 200);
+      return [[0, 0.66], [base, 0.76], [base * 3, 0.86], [base * 20, 1]];
     }
     case 'posts': {
-      return typeof f.post_count === 'number' ? logScale(f.post_count, 2000) : null;
+      // Twenty a day since the account opened is a lot; an unknown age can't make any number too many.
+      const age = f.account_age_days;
+      const lot = typeof age === 'number' && age >= 0 ? Math.max(age, 7) * 20 : null;
+      return [[0, 0.22], [1, 0.42], [10, 0.64], [100, 0.72], ...(lot === null ? [[100_000, 0.8]] as const : [[lot, 0.78], [lot * 10, 1]] as const)];
     }
     case 'age': {
-      // Capped like photo and handle, so an old account doesn't become the one spike on an even shape.
-      return typeof f.account_age_days === 'number' && f.account_age_days >= 0 ? 0.8 * logScale(f.account_age_days, 365) : null;
+      return [[0, 0.22], [7, 0.36], [30, 0.42], [180, 0.66], [365, 0.72], [5000, 0.78]];
     }
     case 'photo': {
-      return typeof f.has_profile_pic === 'number' ? (f.has_profile_pic ? 0.8 : 0) : null;
+      return [[0, 0.28], [1, 0.74]];
     }
     case 'bio': {
-      const length = f.bio_length ?? f.description_length;
-      return typeof length === 'number' ? Math.sqrt(clamp(length / 120)) : null;
+      return [[0, 0.28], [5, 0.42], [30, 0.68], [80, 0.74], [160, 0.78]];
     }
     case 'handle': {
-      const name = f.username;
-      if (!name) { return null; }
-      return 0.8 * (1 - (name.match(/\d/g)?.length ?? 0) / name.length);
+      // The share of the name that is digits.
+      return [[0, 0.74], [0.25, 0.77], [0.6, 1]];
     }
   }
 }
 
-export const radius = (v: number) => 0.26 + 0.74 * v ** 1.5;
+function between(from: ReadonlyArray<number>, to: ReadonlyArray<number>, at: number): number {
+  const x = Math.min(Math.max(...from), Math.max(from[0], at));
+  const i = Math.max(1, from.findIndex((v) => v >= x));
+  return to[i - 1] + ((to[i] - to[i - 1]) * (x - from[i - 1])) / (from[i] - from[i - 1]);
+}
 
-const axisValues = (features: AccountFeatures, platform: Platform) =>
+/** Counts are read on a log scale, so 10 to 100 is as far as 100 to 1,000. */
+export const radiusAt = (knots: Knots, value: number) => between(knots.map(([v]) => Math.log1p(v)), knots.map(([, r]) => r), Math.log1p(value));
+export const valueAt = (knots: Knots, r: number) => Math.expm1(between(knots.map(([, k]) => k), knots.map(([v]) => Math.log1p(v)), r));
+
+function axisValue(axis: Axis, f: AccountFeatures): number | undefined {
+  switch (axis) {
+    case 'followers': { return f.followers; }
+    case 'following': { return f.following; }
+    case 'posts': { return f.post_count; }
+    case 'age': { return f.account_age_days; }
+    case 'photo': { return f.has_profile_pic; }
+    case 'bio': { return f.bio_length ?? f.description_length; }
+    case 'handle': { return f.username ? (f.username.match(/\d/g)?.length ?? 0) / f.username.length : undefined; }
+  }
+}
+
+const knownRadii = (features: AccountFeatures, platform: Platform) =>
   AXES[platform].map((axis) => {
     const v = axisValue(axis, features);
-    return Number.isNaN(v) ? null : v;
+    // An unknown age is stored as -1 in some files.
+    if (typeof v !== 'number' || Number.isNaN(v) || (axis === 'age' && v < 0)) { return null; }
+    return radiusAt(axisKnots(axis, features), Math.max(0, v));
   });
 
 /** Six radii (0 to 1), one per axis. This draws the inputs only, never a score. */
 export function axisRadii(features: AccountFeatures, platform: Platform): Array<number> {
-  // The power widens the gap between small and large, so disproportion reads at a glance.
-  const known = axisValues(features, platform).map((v) => (v === null ? null : radius(v)));
+  const known = knownRadii(features, platform);
   const n = known.length;
   // A missing input sits between its neighbours, so it adds neither a bulge nor a dent.
   return known.map((r, i) => r ?? ((known[(i + n - 1) % n] ?? NEUTRAL) + (known[(i + 1) % n] ?? NEUTRAL)) / 2);
@@ -74,7 +101,7 @@ export function axisRadii(features: AccountFeatures, platform: Platform): Array<
 
 /** Indices of the axes these features say nothing about; their labels are left off. */
 export function missingAxes(features: AccountFeatures, platform: Platform): Array<number> {
-  return axisValues(features, platform).flatMap((v, i) => (v === null ? [i] : []));
+  return knownRadii(features, platform).flatMap((r, i) => (r === null ? [i] : []));
 }
 
 export const NEUTRAL_RADII: Array<number> = Array.from({ length: 6 }, () => NEUTRAL);

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { PRESET_ACCOUNTS } from '../presets';
 import { axisRadii } from '../shape/geometry';
 import { FormMark } from '../shape/Form';
@@ -26,8 +25,24 @@ function NumberInput({ scan, field, label, required = false }: { scan: Scan; fie
   );
 }
 
+/** Another account by its link. In the form, and beside a result. */
+export function LinkForm({ scan, brief = false }: { scan: Scan; brief?: boolean }) {
+  const { link, busy } = scan;
+  return (
+    <form className="url-scan" data-brief={brief || undefined} onSubmit={(e) => { e.preventDefault(); if (link.trim()) { void scan.scanUrl(link); } }}>
+      <label className="field">
+        {brief ? 'Scan another link' : 'Or try a public Instagram, X or Facebook link'}
+        <input className="input" type="text" placeholder="https://x.com/handle" value={link} onChange={(e) => scan.setLink(e.target.value)} />
+      </label>
+      <button type="submit" className="btn" disabled={busy !== null || !link.trim()}>
+        {busy === 'url' ? <><span className="spinner" /> Scanning</> : 'Scan link'}
+      </button>
+      {!brief && <p>Public Instagram and Facebook pages usually work. X needs a connected login, which only works when you run the app yourself. You can also type the numbers yourself, and leave out what you don’t know.</p>}
+    </form>
+  );
+}
+
 export function Inputs({ scan }: { scan: Scan }) {
-  const [url, setUrl] = useState('');
   const { platform, form } = scan;
 
   return (
@@ -88,16 +103,7 @@ export function Inputs({ scan }: { scan: Scan }) {
         </button>
       </form>
 
-      <form className="url-scan" onSubmit={(e) => { e.preventDefault(); if (url.trim()) { void scan.scanUrl(url); } }}>
-        <label className="field">
-          Or try a public Instagram, X or Facebook link
-          <input className="input" type="text" placeholder="https://x.com/handle" value={url} onChange={(e) => setUrl(e.target.value)} />
-        </label>
-        <button type="submit" className="btn" disabled={scan.busy !== null || !url.trim()}>
-          {scan.busy === 'url' ? <><span className="spinner" /> Scanning</> : 'Scan link'}
-        </button>
-        <p>Public Instagram and Facebook pages usually work. X needs a connected login, which only works when you run the app yourself. You can also type the numbers yourself, and leave out what you don’t know.</p>
-      </form>
+      <LinkForm scan={scan} />
     </div>
   );
 }

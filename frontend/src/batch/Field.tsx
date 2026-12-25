@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { FormMark } from '../shape/Form';
-import { reducedMotion } from '../ui/motion';
+import { easeToken, msToken, reducedMotion } from '../ui/motion';
 import { VERDICTS } from '../ui/verdict';
 import type { Account } from './useBatch';
 
@@ -26,6 +26,7 @@ const Tile = memo(function Tile({ account, big, selected, tabbable, onPick, onFo
     <button
       type="button"
       className="batch-tile"
+      data-account={account.id}
       data-big={big || undefined}
       data-verdict={score?.classification}
       data-failed={Boolean(error)}
@@ -84,7 +85,7 @@ function useTravel() {
       if (!was || (was.x === box.x && was.y === box.y && was.w === box.w) || !(shows(was) || shows(box)) || reducedMotion()) { continue; }
       tile.animate(
         [{ transform: `translate(${was.x - box.x}px, ${was.y - box.y}px) scale(${was.w / box.w})` }, { transform: 'none' }],
-        { duration: 900, easing: 'cubic-bezier(.5, 0, .15, 1)' },
+        { duration: msToken('--settle'), easing: easeToken() },
       );
     }
     seen.current = now;

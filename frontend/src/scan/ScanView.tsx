@@ -9,9 +9,11 @@ import './scan.css';
 export function ScanView({ scan, health }: { scan: Scan; health: Health }) {
   const current = scan.scored && !scan.stale ? scan.scored : null;
   const result = current?.result;
+  // The answer takes the whole window; the form is one press away.
+  const folded = scan.busy !== null || (current !== null && !scan.editing);
   return (
-    <div className="scan">
-      <Inputs scan={scan} />
+    <div className="scan" data-folded={folded || undefined}>
+      {!folded && <Inputs scan={scan} />}
       <Verdict scan={scan} health={health} />
       {current && result && (
         <div className="scan-extras">

@@ -21,7 +21,7 @@ export function Reasons({ heading: Heading, reasons, axes, ranked, chosen, onPic
         {reasons.map((reason, i) => {
           const spots = reasonAxes(reason).filter((a) => axes.includes(a)).map((a) => AXIS_LABELS[a]);
           return (
-            <li key={reason}>
+            <li key={reason} style={{ '--rank': i + 1 }}>
               <button type="button" data-rank={ranked ? i + 1 : undefined} disabled={!ranked} aria-pressed={chosen === i} onClick={() => onPick(chosen === i ? null : i)}>
                 {ranked && <span className="reason-rank tnum">{i + 1}</span>}
                 <span>{reason}{spots.length === 0 ? <small>Not part of the shape.</small> : ranked && <small>On the shape: {spots.join(' and ')}</small>}</span>

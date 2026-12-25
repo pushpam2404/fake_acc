@@ -1,30 +1,38 @@
 import type { AccountFeatures } from '../types';
-import { radius } from './geometry';
+import { axisKnots, radiusAt, valueAt } from './geometry';
 import type { Axis, Platform } from './geometry';
 
 type Field = 'followers' | 'following' | 'post_count' | 'account_age_days' | 'description_length' | 'bio_length';
 
-/** The axes a visitor can pull, and the number each one sets. The inverse of axisValue in geometry.ts. */
+/** The axes a visitor can pull, and the number each one sets. */
 export function pullable(axis: Axis, platform: Platform) {
-  const rules: Partial<Record<Axis, { field: Field; top: number; cap: number; value: (v: number) => number; unit?: string }>> = {
-    followers: { field: 'followers', top: 1, cap: 5000, value: (v) => logValue(v, 5000) },
-    following: { field: 'following', top: 1, cap: 2000, value: (v) => logValue(v, 2000) },
-    posts: { field: 'post_count', top: 1, cap: 2000, value: (v) => logValue(v, 2000) },
-    age: { field: 'account_age_days', top: 0.8, cap: 365, value: (v) => logValue(v / 0.8, 365), unit: 'days' },
-    bio: { field: platform === 'meta' ? 'bio_length' : 'description_length', top: 1, cap: 120, value: (v) => Math.round(v * v * 120), unit: 'characters' },
+  const rules: Partial<Record<Axis, { field: Field; unit?: string }>> = {
+    followers: { field: 'followers' },
+    following: { field: 'following' },
+    posts: { field: 'post_count' },
+    age: { field: 'account_age_days', unit: 'days' },
+    bio: { field: platform === 'meta' ? 'bio_length' : 'description_length', unit: 'characters' },
   };
   return rules[axis];
 }
 
-const logValue = (v: number, full: number) => Math.round((1 + full) ** v - 1);
+/** Two figures are as fine as a drag can aim. */
+const tidy = (v: number) => (v < 100 ? Math.round(v) : Number(v.toPrecision(2)));
 
-export const radiusRange = (top: number) => [radius(0), radius(top)] as const;
-
-/** The input value that would put this axis at outline radius `r`. */
-export function valueAt(rule: NonNullable<ReturnType<typeof pullable>>, r: number): number {
-  const [min, max] = radiusRange(rule.top);
-  const clamped = Math.min(max, Math.max(min, r));
-  return rule.value(((clamped - min) / (1 - min)) ** (1 / 1.5));
+export function pull(axis: Axis, features: AccountFeatures) {
+  const knots = axisKnots(axis, features);
+  const max = Math.max(...knots.map(([v]) => v));
+  return {
+    max: tidy(max),
+    radius: (value: number) => radiusAt(knots, value),
+    /** The number that puts this axis at outline radius `r`. */
+    valueAt: (r: number) => tidy(valueAt(knots, r)),
+    /** `by` as a share of the whole range, on the same log scale; always moves at least one. */
+    step: (value: number, by: number) => {
+      const next = tidy(Math.expm1(Math.min(Math.log1p(max), Math.max(0, Math.log1p(value) + by * Math.log1p(max)))));
+      return next === value ? Math.max(0, value + Math.sign(by)) : next;
+    },
+  };
 }
 
 export function readValue(features: AccountFeatures, field: Field): number | undefined {

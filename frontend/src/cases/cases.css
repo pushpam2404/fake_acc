@@ -160,7 +160,7 @@
   stroke-linecap: round;
 }
 
-.case-form-unmapped .form > path {
+.case-form-unmapped .form-shape path {
   fill: none;
   stroke: var(--ink);
   stroke-width: 4;
@@ -706,7 +706,7 @@
     margin: -28px auto -20px;
   }
 
-  .drawer-stage .form > g > text {
+  .drawer-stage .form-label text {
     font-size: 16px;
   }
 

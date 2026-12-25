@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { errMsg, getCases, getCaseSummary, updateCaseStatus } from './api';
+import { errMsg, getCaseSummary, updateCaseStatus } from './api';
 import { CaseDrawer } from './CaseDrawer';
 import { CaseQueue } from './cases/CaseQueue';
 import { caseReasonData, toPlatform } from './cases/caseShape';
@@ -10,29 +10,32 @@ import {
   needsDecision,
   sortCasesByPriority,
 } from './cases/caseShape';
+import { caseMark, keptCases, loadCases } from './cases/keptCases';
+import type { Filter } from './cases/keptCases';
 import './cases/cases.css';
 import { STATUS_LABELS, STATUS_ORDER, SummaryLine } from './EscalationShared';
 import { ReportModal } from './ReportModal';
 import type { Case, CaseReport, CaseStatus, CaseSummary } from './types';
+import { transition } from './ui/motion';
 import { EmptyState, ErrorNote, LoadingState } from './ui/States';
 import { Toasts, useToasts } from './ui/Toast';
 
-type Filter = CaseStatus | 'ALL';
+const drawerShape = () => document.querySelector<SVGElement>('.drawer-form [data-travel]');
 
 export function EscalationView({
   onEscalationTabActive: _onEscalationTabActive,
 }: {
   onEscalationTabActive?: () => void;
 }) {
-  const [cases, setCases] = useState<Array<Case>>([]);
-  const [summary, setSummary] = useState<CaseSummary | null>(null);
+  const [cases, setCases] = useState<Array<Case>>(keptCases.cases ?? []);
+  const [summary, setSummary] = useState<CaseSummary | null>(keptCases.summary);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<Filter>('ALL');
+  const [statusFilter, setStatusFilter] = useState<Filter>(keptCases.filter);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [report, setReport] = useState<CaseReport | null>(null);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
-  const [recentId, setRecentId] = useState<string | null>(null);
+  const [recentId, setRecentId] = useState<string | null>(keptCases.recentId);
   const recentTimer = useRef<number | null>(null);
   const { toasts, push: addToast, dismiss: dismissToast } = useToasts();
 
@@ -43,6 +46,18 @@ export function EscalationView({
     }
     recentTimer.current = window.setTimeout(() => setRecentId(null), 2200);
   }, []);
+
+  // A case just opened elsewhere arrives marked, once.
+  useEffect(() => {
+    if (keptCases.recentId) { flashRecent(keptCases.recentId); }
+    keptCases.recentId = null;
+  }, [flashRecent]);
+
+  useEffect(() => {
+    // Until the first load there is nothing worth keeping.
+    if (summary) { keptCases.cases = cases; }
+    Object.assign(keptCases, { summary, filter: statusFilter });
+  }, [cases, summary, statusFilter]);
 
   useEffect(() => () => {
     if (recentTimer.current !== null) {
@@ -58,9 +73,9 @@ export function EscalationView({
     setLoading(true);
     setLoadError(null);
     try {
-      const [casesData, summaryData] = await Promise.all([getCases(), getCaseSummary()]);
-      setCases(casesData);
-      setSummary(summaryData);
+      const loaded = await loadCases();
+      setCases(loaded.cases);
+      setSummary(loaded.summary);
     } catch (error) {
       setLoadError(errMsg(error, 'Could not load cases from the server.'));
     } finally {
@@ -86,6 +101,9 @@ export function EscalationView({
   const laterCases = statusFilter === 'ALL'
     ? visibleCases.filter((c) => !needsDecision(c.status))
     : [];
+
+  const open = (c: Case) => { void transition(() => setSelectedId(c.id), { from: caseMark(c.id), to: drawerShape }); };
+  const close = (id: string) => { void transition(() => setSelectedId(null), { from: drawerShape(), to: () => caseMark(id) }); };
 
   const handleStatusUpdate = useCallback((updated: Case) => {
     setCases((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
@@ -194,7 +212,7 @@ export function EscalationView({
                 cases={decisionCases}
                 updatingId={updatingId}
                 recentId={recentId}
-                onOpen={(c) => setSelectedId(c.id)}
+                onOpen={open}
                 onAdvance={(c, next) => { void handleQuickAdvance(c, next); }}
               />
             </section>
@@ -209,7 +227,7 @@ export function EscalationView({
                 cases={laterCases}
                 updatingId={updatingId}
                 recentId={recentId}
-                onOpen={(c) => setSelectedId(c.id)}
+                onOpen={open}
                 onAdvance={(c, next) => { void handleQuickAdvance(c, next); }}
               />
             </section>
@@ -220,7 +238,7 @@ export function EscalationView({
           cases={visibleCases}
           updatingId={updatingId}
           recentId={recentId}
-          onOpen={(c) => setSelectedId(c.id)}
+          onOpen={open}
           onAdvance={(c, next) => { void handleQuickAdvance(c, next); }}
         />
       )}
@@ -229,7 +247,7 @@ export function EscalationView({
         <CaseDrawer
           key={selectedCase.id}
           caseItem={selectedCase}
-          onClose={() => setSelectedId(null)}
+          onClose={() => close(selectedCase.id)}
           onStatusUpdate={handleStatusUpdate}
           onReportGenerated={handleReportGenerated}
           showToasts={report === null}

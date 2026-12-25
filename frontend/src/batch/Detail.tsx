@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowRight, Check, Scale } from 'lucide-react';
 import { Form } from '../shape/Form';
 import { AXES, missingAxes } from '../shape/geometry';
+import { captionsFor } from '../shape/captions';
 import { isRanked, reasonPresses, supportsAccount } from '../shape/reasons';
 import { Reasons } from '../ui/Reasons';
 import { VERDICTS } from '../ui/verdict';
@@ -27,7 +28,7 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
   const verdict = score && VERDICTS[score.classification];
 
   return (
-    <div className="batch-detail">
+    <div className="batch-detail" data-account={account.id}>
       <section className="batch-verdict" data-verdict={score?.classification}>
         <h2>{verdict ? <><verdict.Icon size="0.85em" strokeWidth={2.5} aria-hidden="true" /> {verdict.label}</> : 'Not scored'}</h2>
         <p>
@@ -55,11 +56,13 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
         )}
         {features ? (
           <Form
+            key={account.id}
             radii={account.radii}
             axes={axes}
             presses={presses}
             dent={!supportsAccount(reasons)}
             unlabelled={missingAxes(features, platform)}
+            captions={captionsFor(axes, features, platform)}
             label={`Shape of the account: ${axes.join(', ')}.`}
           />
         ) : <p>Not drawn: this row has no followers or following number.</p>}

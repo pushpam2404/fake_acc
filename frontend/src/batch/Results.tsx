@@ -1,20 +1,24 @@
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { AlertTriangle, ArrowRight } from 'lucide-react';
+import { showCase } from '../cases/keptCases';
 import { Dialog } from '../ui/Dialog';
+import { transition } from '../ui/motion';
+import { navigate } from '../ui/route';
 import { EmptyState } from '../ui/States';
 import { Toasts } from '../ui/Toast';
 import { VERDICTS } from '../ui/verdict';
 import { BatchTable } from './BatchTable';
 import { Detail } from './Detail';
 import { Field } from './Field';
-import type { Account, Batch } from './useBatch';
-
-type Filter = 'ALL' | keyof typeof VERDICTS | 'FAILED';
+import type { Account, Batch, Filter } from './useBatch';
 
 const FILTERS: ReadonlyArray<Filter> = ['ALL', 'FAKE', 'SUSPICIOUS', 'REAL', 'FAILED'];
 const matches = (a: Account, f: Filter) => f === 'ALL' || (f === 'FAILED' ? Boolean(a.error) : a.score?.classification === f);
 const risk = (a: Account) => a.score?.risk_score ?? -1;
 const label = (f: Filter) => (f === 'ALL' ? 'All' : f === 'FAILED' ? 'Not scored' : VERDICTS[f].label);
+
+const tileShape = (id: number) => document.querySelector<SVGElement>(`.batch-tile[data-account="${id}"] .form-mark`);
+const detailShape = () => document.querySelector<SVGElement>('.batch-detail [data-travel]');
 
 const WIDE = '(min-width: 961px)';
 const subscribe = (notify: () => void) => {
@@ -23,13 +27,14 @@ const subscribe = (notify: () => void) => {
   return () => query.removeEventListener('change', notify);
 };
 
-export function Results({ batch, onCases }: { batch: Batch; onCases: () => void }) {
-  const { accounts, aligned, opened, opening, toasts, openCase } = batch;
-  const [filter, setFilter] = useState<Filter>('ALL');
-  const [view, setView] = useState<'field' | 'table'>('field');
-  const [picked, setPicked] = useState<number | null>(null);
+export function Results({ batch }: { batch: Batch }) {
+  const { accounts, aligned, opened, opening, filter, setFilter, view, setView, picked, setPicked, toasts, openCase } = batch;
   const wide = useSyncExternalStore(subscribe, () => window.matchMedia(WIDE).matches);
-  const pick = useCallback((id: number) => setPicked(id), []);
+  // The tile's shape travels into the account's detail, and back when that was a drawer.
+  const pick = useCallback((id: number) => {
+    const same = document.querySelector(`.batch-detail[data-account="${id}"]`);
+    if (!same) { void transition(() => setPicked(id), { from: tileShape(id), to: detailShape }); }
+  }, [setPicked]);
 
   if (accounts.length === 0) {
     return <EmptyState title="No rows to score">The file reached the API, but it found no accounts in it. Check that there are rows under the header.</EmptyState>;
@@ -50,7 +55,7 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
   const chosen = (view === 'field' ? accounts : visible).find((a) => a.id === picked);
   const shown = chosen ?? (wide ? riskiest : undefined);
   const run = (a: Account) => { void openCase(a); };
-  const detail = shown && <Detail account={shown} opened={opened.has(shown.id)} opening={opening.has(shown.id)} onOpenCase={run} onCases={onCases} />;
+  const detail = shown && <Detail account={shown} opened={opened.has(shown.id)} opening={opening.has(shown.id)} onOpenCase={run} onCases={() => { const id = opened.get(shown.id); if (id) { void showCase(id, detailShape()); } }} />;
 
   return (
     <>
@@ -64,7 +69,7 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
           {accounts.length - failed} scored: {count('FAKE')} likely fake, {count('SUSPICIOUS')} suspicious, {count('REAL')} likely real.
           {' '}{opened.size} opened as {opened.size === 1 ? 'a case' : 'cases'}. Pick an account to see why.
         </p>
-        <button type="button" className="btn btn-s" onClick={onCases}>See all cases <ArrowRight size={14} /></button>
+        <button type="button" className="btn btn-s" onClick={() => { void navigate('/app/cases'); }}>See all cases <ArrowRight size={14} /></button>
       </div>
 
       {failed > 0 && (
@@ -109,7 +114,7 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
       </div>
 
       {!wide && detail && (
-        <Dialog drawer title={`Row ${shown.id + 1} of ${accounts.length}`} onClose={() => setPicked(null)}>
+        <Dialog drawer title={`Row ${shown.id + 1} of ${accounts.length}`} onClose={() => { void transition(() => setPicked(null), { from: detailShape(), to: () => tileShape(shown.id) }); }}>
           {detail}
           <Toasts toasts={toasts.toasts} onDismiss={toasts.dismiss} />
         </Dialog>

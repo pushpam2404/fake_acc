@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { X } from 'lucide-react';
 
@@ -6,7 +6,8 @@ import { X } from 'lucide-react';
 export function Dialog({ title, onClose, drawer = false, children }: { title: ReactNode; onClose: () => void; drawer?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  useEffect(() => {
+  // Before paint, so a view transition captures the dialog open.
+  useLayoutEffect(() => {
     const el = ref.current;
     const opener = document.querySelector<HTMLElement>(':focus');
     el?.showModal();

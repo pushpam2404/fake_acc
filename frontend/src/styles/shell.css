@@ -1,10 +1,11 @@
 .shell { padding: 0 var(--gutter) var(--s7); }
 .shell-head { display: flex; align-items: center; gap: var(--s5); padding: var(--s4) 0; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: var(--s2); font-family: var(--display); font-weight: 850; font-stretch: 125%; font-size: var(--text-l); letter-spacing: -0.02em; text-decoration: none; }
-.nav { display: flex; gap: var(--s1); }
-.nav a { padding: var(--s2) var(--s4); border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--ink-2); }
+.nav { position: relative; display: flex; gap: var(--s1); }
+.nav a, .nav-pill span { padding: var(--s2) var(--s4); border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--ink-2); }
 .nav a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
-.nav a[aria-current='page'] { background: var(--ink); color: var(--surface); }
+.nav-pill { position: absolute; inset: 0; display: flex; gap: inherit; justify-content: inherit; padding: inherit; background: var(--ink); pointer-events: none; transition: clip-path var(--move) var(--ease); }
+.nav-pill span { color: var(--surface); }
 .server { margin-left: auto; font-size: var(--text-s); color: var(--ink-3); }
 .page-title { font-size: var(--text-xl); margin: var(--s4) 0 var(--s2); }
 .page-lede { max-width: 60ch; color: var(--ink-2); margin-bottom: var(--s5); }
@@ -13,6 +14,6 @@
   .brand { font-size: var(--text-m); }
   .shell { padding-bottom: calc(var(--s7) + 64px); }
   .nav { position: fixed; inset: auto 0 0 0; z-index: 10; justify-content: space-around; padding: var(--s2) var(--s2) calc(var(--s2) + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
-  .nav a { padding: var(--s2); font-size: var(--text-s); white-space: nowrap; }
+  .nav a, .nav-pill span { padding: var(--s2); font-size: var(--text-s); white-space: nowrap; }
   .toasts { bottom: 80px; }
 }

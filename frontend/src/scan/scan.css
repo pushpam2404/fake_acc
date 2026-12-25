@@ -1,4 +1,4 @@
-.scan { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: var(--s5); align-items: start; }
+.scan { --fit: max(560px, calc(100svh - 92px)); display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: var(--s5); align-items: start; }
 .scan-inputs { grid-row: span 2; display: flex; flex-direction: column; gap: var(--s5); min-width: 0; }
 .scan-result, .scan-extras { display: flex; flex-direction: column; gap: var(--s4); min-width: 0; }
 
@@ -14,43 +14,54 @@
 .metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); align-items: end; }
 .metrics-go { grid-column: 1 / -1; margin-top: var(--s2); }
 
-.stage { --form-halo: var(--verdict, var(--surface)); container: stage / inline-size; display: flex; flex-direction: column; min-height: max(600px, calc(100svh - 88px)); padding: var(--s6); border-radius: var(--r-l); background: var(--surface); transition: background-color var(--slow) var(--ease); }
-/* The verdict's colour spreads out from the shape. */
-.stage { position: relative; isolation: isolate; --from: 50% 62%; }
-.stage[data-verdict]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--verdict); transition: background-color var(--slow) var(--ease); animation: spread 800ms var(--ease); }
-@keyframes spread { from { clip-path: circle(0% at var(--from)); } to { clip-path: circle(150% at var(--from)); } }
-.stage-body { display: flex; flex: 1; flex-direction: column; gap: var(--s4); }
-.stage h1 { font-size: clamp(2.5rem, 8cqw, 6.5rem); line-height: 0.95; font-stretch: 125%; }
+.scan[data-folded] { grid-template-columns: minmax(0, 1fr); }
+.url-scan[data-brief] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding-top: var(--s4); margin-top: var(--s2); }
+
+/* The stage is exactly as tall as the window leaves, and the shape takes what the words don't. */
+.stage { --form-halo: var(--verdict, var(--surface)); --from: 62% 58%; container: stage / inline-size; position: relative; isolation: isolate; display: flex; flex-direction: column; height: var(--fit); padding: var(--s5); border-radius: var(--r-l); background: var(--surface); }
+.stage[data-verdict]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--verdict); }
+.stage-body { display: grid; flex: 1; min-height: 0; grid-template-columns: minmax(230px, 27%) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); column-gap: var(--s5); }
+.stage h1 { grid-column: 1 / -1; font-size: clamp(2.5rem, 8.6cqw, 6.5rem); line-height: 0.95; font-stretch: 125%; }
 .stage h1 svg { vertical-align: -0.05em; }
-.stage p { max-width: 52ch; margin-top: var(--s3); font-weight: 500; }
-.stage .handle { font-weight: 500; }
-.stage .who { display: block; }
+.stage-words { grid-area: 2 / 1; display: flex; flex-direction: column; gap: var(--s4); padding-top: var(--s5); font-weight: 500; }
+.stage-words p { max-width: 46ch; }
+.who { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.who .handle { font-size: var(--text-l); font-weight: 650; line-height: 1.25; }
+.score { font-size: var(--text-l); }
+.score strong { display: block; font-family: var(--display); font-size: 5rem; font-weight: 850; font-stretch: 90%; line-height: 0.9; }
+.source { font-size: var(--text-s); }
+.stage-form { grid-area: 2 / 2 / span 2; container-type: size; display: grid; place-items: center; min-height: 0; }
+/* Taller than its space: nothing reaches the top or bottom of the square. */
+.stage-form > .form { width: min(94cqw, 116cqh); }
 .scan-result { scroll-margin: var(--s4); }
-.stage-body > .form { margin: auto; width: 100%; max-height: max(460px, calc(100svh - 300px)); }
-@container stage (min-width: 800px) {
-  .stage p { font-size: var(--text-l); line-height: 1.45; }
-  .stage .form text { font-size: 15px; }
-}
-/* A wide stage puts the words beside the shape, which then gets the full height. */
-@container stage (min-width: 1150px) {
-  .stage::before { --from: 66% 52%; }
-  .stage-body { display: grid; grid-template-columns: minmax(320px, 32%) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s5); }
-  .stage-body > * { grid-column: 1; }
-  .stage-body > .form { grid-column: 2; grid-row: 1 / span 3; place-self: center; max-height: calc(100svh - 140px); }
-  .stage h1 { font-size: clamp(3rem, 5.4cqw, 7rem); }
+@container stage (max-width: 700px) {
+  .stage-body { grid-template-columns: minmax(0, 1fr); }
+  .stage-words { gap: var(--s2); padding-top: var(--s3); }
+  .stage-form { grid-area: 3 / 1; }
+  .score strong { display: inline; font-size: 2.25rem; }
 }
 /* Nothing was read, so nothing is filled in: an empty outline, not a round account. */
-.stage[data-unread] .form > path { fill: none; stroke: var(--line-strong, var(--ink)); stroke-width: 2; stroke-dasharray: 6 8; }
-.stage[data-busy='true'] .form > path { animation: waiting 1.6s ease-in-out infinite; }
+.stage[data-unread] .form-shape path { fill: none; stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 8; }
+.stage[data-busy='true'] .form-shape path { animation: waiting 1.6s ease-in-out infinite; }
 @keyframes waiting { 50% { transform: scale(0.9) rotate(8deg); } }
-.verdict h1 { animation: rise var(--slow) var(--ease); }
+/* A verdict landing, once: the shape settles, its colour spreads, the words land, then each reason with its marker. */
+[data-fresh] .stage[data-verdict]::before { animation: spread var(--settle) var(--ease) var(--fast) both; }
+@keyframes spread { from { clip-path: circle(0% at var(--from)); } to { clip-path: circle(150% at var(--from)); } }
+[data-fresh] .verdict { animation: rise var(--slow) var(--ease) calc(var(--fast) * 2) both; }
+[data-fresh] .stage-words.verdict { animation-delay: calc(var(--fast) * 3); }
+.scan-result:not([data-fresh]) .form-press { animation: none; }
+[data-fresh] :is(.form-press, .reason-list li) { animation: rise var(--slow) var(--ease) calc(var(--fast) * (3 + var(--rank))) both; }
+[data-fresh] .form-press { animation-name: press; }
+[data-fresh] .actions { animation: rise var(--slow) var(--ease) calc(var(--fast) * 6) both; }
 
 .reasons h3:not(.reason-head) { font-size: var(--text-m); margin-top: var(--s5); }
 .reasons ul { list-style: none; margin-top: var(--s2); }
 .reasons ul li { padding: var(--s2); }
 .stage .to-form { display: none; align-self: flex-start; }
 .stage h1:focus { outline: none; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2) var(--s3); }
+.actions .btn { padding: 0 var(--s3); }
+.actions > :is(.btn-primary, .export, .url-scan) { grid-column: 1 / -1; }
 .scan-extras > div > .alert { margin-bottom: var(--s3); }
 
 .scan-result { position: relative; }
@@ -58,25 +69,30 @@
 .leaders path { fill: none; stroke: var(--ink); stroke-width: 1.5; }
 .leaders .leader-under { stroke: var(--surface); stroke-width: 5; }
 
-/* Verdict, shape and reasons in one view. */
+/* Verdict, shape, reasons and what to do next in one window. */
 @media (min-width: 1200px) {
-  .scan-result[data-live] { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 25vw, 520px); grid-template-rows: auto 1fr; align-items: start; }
-  .scan-result[data-live] > * { grid-column: 2; }
-  .scan-result[data-live] > .alert { grid-column: 1 / -1; }
-  .scan-result[data-live] > .leaders { grid-area: auto; }
-  .scan-result[data-live] > .stage { grid-column: 1; grid-row: span 2; align-self: stretch; padding: var(--s5); }
+  .scan-result[data-answer] { display: grid; grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 480px); grid-template-rows: minmax(0, 1fr) auto; align-items: start; height: var(--fit); }
+  .scan-result[data-answer]:has(> .alert) { grid-template-rows: auto minmax(0, 1fr) auto; }
+  .scan-result[data-answer] > * { grid-column: 2; }
+  .scan-result[data-answer] > .alert { grid-column: 1 / -1; }
+  .scan-result[data-answer] > .leaders { grid-area: auto; }
+  .scan-result[data-answer] > .stage { grid-column: 1; grid-row: span 2; height: 100%; }
+  /* The panel fills the column down to the buttons, and the reasons share it out between them. */
+  .scan-result[data-answer] > .reasons { display: flex; flex-direction: column; align-self: stretch; min-height: 0; overflow-y: auto; }
+  .reasons > .reason-list { display: flex; flex: 1; flex-direction: column; }
+  .reasons > .reason-list > li { flex: 1 0 auto; max-height: 200px; }
 }
 
 @media (max-width: 960px) {
-  .stage .to-form { display: inline-flex; }
+  .stage .to-form { display: inline-flex; margin-top: var(--s3); }
   .scan { grid-template-columns: minmax(0, 1fr); }
   .scan-inputs { grid-row: auto; }
-  .stage { min-height: 0; padding: var(--s5) var(--s4); }
-  .stage-body > .form { max-height: none; }
 }
 
-@media (max-width: 560px) {
-  .stage-body > .form { width: calc(100% + 28px); margin-inline: -14px; max-height: none; }
+@media (max-width: 700px) {
+  .stage { height: auto; padding: var(--s5) var(--s4); }
+  .stage-form { aspect-ratio: 1; }
+  .stage-form > .form { width: calc(100cqw + 12px); }
   .stage .form text { font-size: 21px; }
   .stage .form .form-caption { font-size: 20px; }
 }

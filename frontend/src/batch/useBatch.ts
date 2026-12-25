@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { analyzeCsv, createCase, errMsg } from '../api';
 import { NEUTRAL_RADII, axisRadii } from '../shape/geometry';
 import type { Platform } from '../shape/geometry';
@@ -36,24 +36,23 @@ function join(csv: Csv | null, results: ReadonlyArray<BatchResult> | null) {
   return { aligned, accounts };
 }
 
-interface Kept { file: File | null; csv: Csv | null; results: Array<BatchResult> | null; opened: ReadonlySet<number> }
+export type Filter = 'ALL' | BatchResult['classification'] | 'FAILED';
 
-// Outlives the screen, so a trip to Cases doesn't throw the scored file away.
-let kept: Kept = { file: null, csv: null, results: null, opened: new Set() };
-
+/** Held by App, so a trip to another tab keeps the scored file, a score still running and how it was being looked at. */
 export function useBatch() {
-  const [file, setFile] = useState(kept.file);
-  const [csv, setCsv] = useState(kept.csv);
-  const [results, setResults] = useState(kept.results);
+  const [file, setFile] = useState<File | null>(null);
+  const [csv, setCsv] = useState<Csv | null>(null);
+  const [results, setResults] = useState<Array<BatchResult> | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [opened, setOpened] = useState(kept.opened);
+  const [opened, setOpened] = useState<ReadonlyMap<number, string>>(new Map());
   const [opening, setOpening] = useState<ReadonlySet<number>>(new Set());
+  const [filter, setFilter] = useState<Filter>('ALL');
+  const [view, setView] = useState<'field' | 'table'>('field');
+  const [picked, setPicked] = useState<number | null>(null);
   const toasts = useToasts();
   // Bumped on every new or cleared file, so a late answer for the old one is dropped.
   const run = useRef(0);
-
-  useEffect(() => { kept = { file, csv, results, opened }; }, [file, csv, results, opened]);
 
   const reset = () => {
     run.current += 1;
@@ -62,7 +61,10 @@ export function useBatch() {
     setResults(null);
     setLoading(false);
     setError(null);
-    setOpened(new Set());
+    setOpened(new Map());
+    setFilter('ALL');
+    setView('field');
+    setPicked(null);
     setOpening(new Set());
   };
 
@@ -106,14 +108,14 @@ export function useBatch() {
     const ticket = run.current;
     setOpening((prev) => new Set(prev).add(id));
     try {
-      await createCase({
+      const created = await createCase({
         platform: result.platform === 'twitter' ? 'twitter' : 'meta',
         handle,
         risk_score: result.risk_score,
         classification: result.classification,
         reasons: result.reasons ?? [],
       });
-      if (ticket === run.current) { setOpened((prev) => new Set(prev).add(id)); }
+      if (ticket === run.current) { setOpened((prev) => new Map(prev).set(id, created.id)); }
       toasts.push(`@${handle} opened as a case`, 'success');
     } catch (error_) {
       toasts.push(errMsg(error_, 'Could not open the case'), 'error');
@@ -126,7 +128,7 @@ export function useBatch() {
 
   return {
     file, columns: csv?.columns ?? null, accounts, aligned, scored: results !== null,
-    loading, error, opened, opening, toasts, pick, score, reset, openCase,
+    loading, error, opened, opening, filter, setFilter, view, setView, picked, setPicked, toasts, pick, score, reset, openCase,
   };
 }
 

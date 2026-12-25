@@ -61,6 +61,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
             return (
               <tr
                 key={c.id}
+                data-case={c.id}
                 data-recent={recentId === c.id ? 'true' : undefined}
                 onClick={() => onOpen(c)}
               >

@@ -1,6 +1,6 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--ground); color: var(--ink); font: 400 var(--text-m)/1.5 var(--font); -webkit-font-smoothing: antialiased; }
-h1, h2, h3, h4 { line-height: 1.05; font-weight: 750; font-stretch: 112%; letter-spacing: -0.015em; text-wrap: balance; }
+h1, h2, h3, h4 { font-family: var(--display); line-height: 1.02; font-weight: 800; font-stretch: 112%; letter-spacing: -0.01em; text-wrap: balance; }
 p { text-wrap: pretty; }
 a { color: inherit; }
 ::selection { background: var(--ink); color: var(--surface); }
@@ -10,7 +10,7 @@ button { cursor: pointer; border: 0; background: none; }
 button:disabled { cursor: not-allowed; opacity: 0.45; }
 
 .tnum { font-variant-numeric: tabular-nums; }
-.handle, .mono { font-family: var(--mono); }
+.handle { font-weight: 650; letter-spacing: 0.005em; }
 .muted { color: var(--ink-3); }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s5); border: 2px solid var(--ink); border-radius: 999px; font-weight: 650; white-space: nowrap; text-decoration: none; transition: background-color var(--fast), color var(--fast), transform var(--fast) var(--ease); }

@@ -24,7 +24,6 @@
 .login-import { display: grid; gap: var(--s3); margin-top: var(--s4); padding: var(--s4); background: var(--surface); }
 .login-import h3 { font-size: var(--text-m); }
 .login-import__steps { display: grid; gap: var(--s1); padding-left: 1.35rem; color: var(--ink-2); font-size: var(--text-s); }
-.login-import .input { font-family: var(--mono); }
 .login-import > .btn { justify-self: start; }
 .sessions-loading { display: flex; align-items: center; gap: var(--s2); min-height: 140px; color: var(--ink-2); }
 @media (max-width: 600px) {

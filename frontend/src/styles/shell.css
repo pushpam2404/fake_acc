@@ -1,6 +1,6 @@
 .shell { max-width: 1280px; margin: 0 auto; padding: 0 var(--s5) var(--s7); }
 .shell-head { display: flex; align-items: center; gap: var(--s5); padding: var(--s4) 0; flex-wrap: wrap; }
-.brand { display: flex; align-items: center; gap: var(--s2); font-weight: 800; font-stretch: 118%; font-size: var(--text-l); letter-spacing: -0.02em; text-decoration: none; }
+.brand { display: flex; align-items: center; gap: var(--s2); font-family: var(--display); font-weight: 850; font-stretch: 125%; font-size: var(--text-l); letter-spacing: -0.02em; text-decoration: none; }
 .nav { display: flex; gap: var(--s1); }
 .nav a { padding: var(--s2) var(--s4); border-radius: 999px; font-weight: 600; text-decoration: none; color: var(--ink-2); }
 .nav a:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }

@@ -14,8 +14,9 @@
   --suspicious-text: #775300;
   --real-text: #0a6448;
 
-  --font: 'Archivo', system-ui, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  /* Anybody's width runs 50% to 150%, so type can go out of proportion like an account does. */
+  --display: 'Anybody', 'Public Fallback', sans-serif;
+  --font: 'Public Sans', 'Public Fallback', sans-serif;
   --text-s: 0.8125rem;
   --text-m: 0.9375rem;
   --text-l: 1.25rem;

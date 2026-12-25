@@ -5,7 +5,7 @@
 .meet-under, .meet-dash { fill: none; }
 .meet-under { stroke: var(--ground); stroke-width: 8; }
 .meet-dash { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 9 7; }
-.meet text { fill: var(--ink); font-size: 17px; font-weight: 600; font-stretch: 80%; paint-order: stroke; stroke: var(--ground); stroke-width: 5px; stroke-linejoin: round; }
+.meet text { fill: var(--ink); font-family: var(--display); font-size: 17px; font-weight: 700; font-stretch: 72%; letter-spacing: 0.01em; paint-order: stroke; stroke: var(--ground); stroke-width: 5px; stroke-linejoin: round; }
 .meet figcaption { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s5); margin-top: var(--s5); }
 .meet h3 { display: flex; align-items: center; gap: var(--s2); font-size: var(--text-l); }
 .meet figcaption p { max-width: 40ch; color: var(--ink-2); margin-top: var(--s2); }

@@ -4,10 +4,10 @@ import { navigate } from './route';
 import type { Health } from './useHealth';
 
 const TABS = [
-  ['/app', 'Scan'],
-  ['/app/batch', 'Batch'],
+  ['/app', 'Check account'],
+  ['/app/batch', 'Check a list'],
   ['/app/cases', 'Cases'],
-  ['/app/sessions', 'Sessions'],
+  ['/app/sessions', 'Connected logins'],
 ] as const;
 
 const HEALTH_TEXT: Record<Health, string> = {

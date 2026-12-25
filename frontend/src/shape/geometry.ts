@@ -15,7 +15,7 @@ export const AXIS_LABELS: Record<Axis, string> = {
   age: 'Account age',
   photo: 'Photo',
   bio: 'Bio',
-  handle: 'Handle',
+  handle: 'Username',
 };
 
 /** Where an input we don't have sits: a plain middle, neither bulge nor dent. */

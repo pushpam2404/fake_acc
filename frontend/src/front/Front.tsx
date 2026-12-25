@@ -17,11 +17,11 @@ import './front.css';
 const SAMPLES = [
   ['tw_genuine', 'Real developer'],
   ['tw_suspicious', 'Crypto promoter'],
-  ['tw_bot', 'Spam bot'],
+  ['tw_bot', 'Spam account'],
 ] as const;
 
 const SERVER_NOTE: Partial<Record<Health, string>> = {
-  waking: 'The free server is asleep. Waking it takes about a minute, and you can keep pulling meanwhile.',
+  waking: 'The free server is asleep. Waking it takes about a minute, and you can keep dragging meanwhile.',
   unreachable: 'The server is not answering. The shape still works; scoring does not for now.',
 };
 
@@ -35,19 +35,20 @@ function captions(scan: Scan, axes: ReturnType<typeof readScan>['axes']) {
     if (!rule) { return undefined; }
     const value = readValue(scan.form, rule.field);
     if (value === undefined) { return 'not set'; }
+    if (axis === 'bio') { return value === 0 ? 'empty' : `${value} characters`; }
     return `${value.toLocaleString('en-US')}${rule.unit === 'days' ? (value === 1 ? ' day' : ' days') : ''}`;
   });
 }
 
-function Result({ scan }: { scan: Scan }) {
+function Result({ scan, marked }: { scan: Scan; marked: boolean }) {
   const { live, model, ranked } = readScan(scan);
   if (!live) { return null; }
   const { label, Icon } = VERDICTS[live.result.classification];
   return (
     <div className="front-result">
       <h2><Icon size="0.85em" strokeWidth={2.5} aria-hidden="true" /> {label}</h2>
-      <p>The model’s risk score is <strong className="tnum">{live.result.risk_score.toFixed(1)}</strong> out of 100, where 100 is fake or bot.</p>
-      {model[0] && <p>{ranked && 'Strongest reason: '}{model[0]}</p>}
+      <p>The model’s risk score is <strong className="tnum">{live.result.risk_score.toFixed(1)}</strong> out of 100. Higher means more likely fake.</p>
+      {model[0] && <p>{ranked && (marked ? 'Strongest reason, marked 1 on the shape: ' : 'Strongest reason: ')}{model[0]}</p>}
     </div>
   );
 }
@@ -55,6 +56,8 @@ function Result({ scan }: { scan: Scan }) {
 export function Front({ scan, health }: { scan: Scan; health: Health }) {
   const { live, axes, presses, dent, radii, unlabelled, platform } = readScan(scan);
   const verdict = live?.result.classification;
+  // Only the strongest reason is written out here, so only its marker is drawn.
+  const pointed = presses.filter((p) => p.rank === 1);
   // Start round and spring into the account's shape, so the first thing seen is the form being made.
   const [arrived, setArrived] = useState(false);
   useEffect(() => {
@@ -67,24 +70,24 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
     <div className="front">
       <header className="front-head">
         <span className="brand"><FormMark radii={[1, 0.45, 0.85, 0.6, 0.95, 0.5]} size={30} /> Fake account detector</span>
-        <a className="btn btn-s" href="/app" onClick={(e) => { e.preventDefault(); navigate('/app'); }}>Open the tool</a>
+        <a className="btn btn-s" href="/app" onClick={(e) => { e.preventDefault(); navigate('/app'); }}>Check yours</a>
       </header>
 
       <main>
         <section className="hero" data-verdict={verdict} data-busy={scan.busy !== null}>
           <div className="flood" aria-hidden="true" />
           <div className="hero-words">
-            {verdict ? <Result scan={scan} /> : (
+            {verdict ? <Result scan={scan} marked={pointed.length > 0} /> : (
               <>
-                <h1>A fake account has the wrong shape.</h1>
-                <p>Each account draws one from its own numbers. Pull a point and watch it change.</p>
+                <h1>A fake account has the wrong shape</h1>
+                <p>This shape is one account’s numbers. Round means balanced, spikes mean lopsided. Drag a point to try.</p>
               </>
             )}
           </div>
 
           <div className="hero-form">
-            <Form radii={shown} axes={axes} presses={presses} dent={dent} unlabelled={unlabelled} captions={captions(scan, axes)} label="The account’s shape. Each point is a slider.">
-              <Handles scan={scan} axes={axes} radii={pressRadii(shown, dent ? presses.map((p) => p.axis) : [])} platform={platform} />
+            <Form radii={shown} axes={axes} presses={pointed} dent={dent} unlabelled={unlabelled} captions={captions(scan, axes)} label="The account’s shape. Each point is a slider.">
+              <Handles scan={scan} axes={axes} radii={pressRadii(shown, dent ? pointed.map((p) => p.axis) : [])} platform={platform} />
             </Form>
           </div>
 
@@ -111,7 +114,7 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
                 </button>
               )}
             </div>
-            <p className="made-up">Made-up demo accounts. The score comes from the model, only when you ask.</p>
+            <p className="made-up">Made-up demo accounts. Nothing is scored until you press the button.</p>
             <p className="server-note" role="status">
               {SERVER_NOTE[health] ?? (scan.busy && health !== 'ready' ? 'The first answer can take about a minute.' : '')}
             </p>

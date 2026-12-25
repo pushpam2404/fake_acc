@@ -66,7 +66,7 @@ export function Inputs({ scan }: { scan: Scan }) {
               </select>
             </label>
             <label className="field">
-              Handle
+              Username
               <input className="input mono" type="text" value={form.username || ''} onChange={(e) => scan.edit('username', e.target.value)} />
             </label>
           </>

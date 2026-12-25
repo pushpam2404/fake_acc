@@ -4,9 +4,9 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   // --- TWITTER PRESETS ---
   {
     id: "tw_bot",
-    name: "Mass-Spam X Bot",
+    name: "Spam account",
     platform: "twitter",
-    description: "New account, 4500 following vs 12 followers, 2500 posts/day, no bio.",
+    description: "2 days old, follows 4,500, has 12 followers, no bio",
     features: {
       platform: "twitter",
       username: "bot987654321",
@@ -21,9 +21,9 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   },
   {
     id: "tw_genuine",
-    name: "Verified Human Developer",
+    name: "Real developer",
     platform: "twitter",
-    description: "3+ year old verified account, healthy 850/320 follower balance.",
+    description: "3 years old, verified, 850 followers, follows 320",
     features: {
       platform: "twitter",
       username: "alex_tech_dev",
@@ -38,9 +38,9 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   },
   {
     id: "tw_suspicious",
-    name: "Borderline Crypto Promoter",
+    name: "Crypto promoter",
     platform: "twitter",
-    description: "60-day old account, high following ratio (1900), low posts.",
+    description: "60 days old, follows 1,900, only 25 posts",
     features: {
       platform: "twitter",
       username: "crypto_guy_99",
@@ -57,9 +57,9 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   // --- META / INSTAGRAM & FACEBOOK PRESETS ---
   {
     id: "meta_fake",
-    name: "Default Avatar IG Bot",
+    name: "Empty Instagram account",
     platform: "meta",
-    description: "0 posts, 0 followers, 4000 following, no profile picture, blank bio.",
+    description: "Follows 4,000, no followers, posts, picture or bio",
     features: {
       platform: "meta",
       followers: 0,
@@ -71,9 +71,9 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   },
   {
     id: "meta_fb_fake",
-    name: "Spam Facebook Page",
+    name: "Spam Facebook page",
     platform: "meta",
-    description: "Fake Facebook page with 5000 following, 0 followers, default picture.",
+    description: "Follows 5,000, no followers, default picture",
     features: {
       platform: "meta",
       followers: 0,
@@ -85,9 +85,9 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
   },
   {
     id: "meta_genuine",
-    name: "Active Meta Creator",
+    name: "Active creator",
     platform: "meta",
-    description: "1250 followers, profile picture set, rich bio, consistent posts.",
+    description: "1,250 followers, picture, full bio, regular posts",
     features: {
       platform: "meta",
       followers: 1250,

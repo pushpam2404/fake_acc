@@ -39,7 +39,7 @@ export function About() {
       </section>
 
       <section className="about honest">
-        <h2>The shape is not the verdict.</h2>
+        <h2>The shape is not the verdict</h2>
         <div>
           <p>The shape only draws the numbers you give it. A separate machine-learning model scores them, one model for X and one for Instagram and Facebook, and explains itself in plain sentences. Each sentence presses on the part of the shape it is about.</p>
           <p>On accounts held back for testing, the X model was right 89.8% of the time and the Instagram and Facebook model 96.7%. It does get accounts wrong, so treat a verdict as a reason to look closer.</p>

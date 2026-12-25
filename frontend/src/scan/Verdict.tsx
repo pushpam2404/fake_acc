@@ -24,7 +24,7 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
     return (
       <div>
         <h1>No verdict yet</h1>
-        <p>This is the shape of the numbers you entered. Lopsided means they are out of proportion. Only the model gives a score.</p>
+        <p>This is the shape of the numbers you entered. Lopsided means they are out of proportion. Press Score account for a verdict.</p>
       </div>
     );
   }
@@ -55,11 +55,11 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       <h1><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
       <p>
         {result.username && <span className="who"><span className="handle">@{result.username}</span>{result.display_name ? ` (${result.display_name})` : ''}</span>}
-        Risk score <strong className="tnum">{result.risk_score.toFixed(1)}</strong> out of 100, where 100 is fake or bot.
+        Risk score <strong className="tnum">{result.risk_score.toFixed(1)}</strong> out of 100. Higher means more likely fake.
         {' '}
         {result.content_analysis
           ? 'It combines the account numbers with the posts, bio and links.'
-          : `Model confidence ${Math.round(result.confidence * 100)}%, ${PLATFORM_NAMES[platform]} model.`}
+          : `The ${PLATFORM_NAMES[platform]} model is ${Math.round(result.confidence * 100)}% confident.`}
       </p>
       {link === 'read' && (
         <p>

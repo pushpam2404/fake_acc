@@ -40,7 +40,7 @@ Some raw files are left out on purpose. About 22,000 X rows were generated peopl
 | Instagram, Facebook | facebook | 10,000 | 0.94 | 94% | 94% | 94% |
 | Instagram, Facebook | random 20% split, for comparison | 5,974 | 0.98 | 95% | 98% | 97% |
 
-An account's age is counted up to the day its numbers were collected. cresci2017 records that day for every account. genuinefake doesn't, so both of its files get the same date, 1 May 2013. Before, I took the newest account in each file as "today", and each file there is all real or all fake. Fixing that barely moved the numbers. Seed to seed, the genuinefake accuracy swings by about 7 points, so don't read much into its second digit.
+An account's age is counted up to the day its numbers were collected. cresci2017 records that day for every account. Its fake file was read about a year before its real one, and I kept each account's own date, because its counts are from that day. genuinefake doesn't, so both of its files get the same date, 1 May 2013. Before, I took the newest account in each file as "today", and each file there is all real or all fake. Fixing that barely moved the numbers. Seed to seed, the genuinefake accuracy swings by about 7 points, so don't read much into its second digit.
 
 I also tried more inputs (a website link, location and default avatar on X; display-name digits and an external link on Instagram and Facebook), shallower and deeper trees, more regularisation and averaging several seeds. None of it was a clear enough win on unseen sources. The website link came closest: it ranked cresci2017 much better, but it flagged far more quiet real accounts as fake.
 
@@ -51,7 +51,7 @@ The earlier version reported 89.8% and 96.7% accuracy on a random split that inc
 | 2 days old, 12 followers, follows 4,500, 5,000 posts | 44, suspicious | 81, fake |
 | 60 days old, 40 followers, follows 90, 15 posts, has a bio | 71, fake | 28, real |
 
-The scam wording and borrowed-name check raised a sign on 6 of 29,965 real X accounts in the training data. I wrote its patterns from scam profiles I made up myself, so how many real scams it catches is not measured.
+The scam wording and borrowed-name check raised a sign on 9 of 29,965 real X accounts in the training data (only cresci2017 and genuinefake have display names, so the name half is checked less on the rest). I wrote its patterns from scam profiles I made up myself, so how many real scams it catches is not measured.
 
 The held-back scores also calibrate the final models. From 70 up is "likely fake", below 30 is "likely real", and the rest is "suspicious".
 

@@ -6,6 +6,7 @@ from backend import main
 from backend.content_analyser import analyze_multimodal_content
 from backend.facebook_scraper import read_meta_tags as read_facebook_tags, read_visible_counts
 from backend.instagram_scraper import read_meta_tags
+from backend.scam_signs import identity_signs, text_signs
 from backend.scoring import add_content_risk
 from backend.scraper_base import blank_profile, parse_count
 from models.predict import predict
@@ -73,6 +74,52 @@ def test_content_can_raise_the_risk_but_never_lower_it():
 ])
 def test_link_risk_goes_by_the_site_not_the_letters(url, level):
     assert analyze_multimodal_content("", url, [])["outbound_link_audit"]["risk_level"] == level
+
+
+@pytest.mark.parametrize("bio", [
+    "Earn 5000 daily from home, guaranteed profit, DM to invest",
+    "Part time job, work from home, pay registration fee 499",
+    "Refund and KYC help. Send your OTP on WhatsApp",
+    "Aapka 25 lakh ka lottery prize laga hai, call karein",
+    "Send 1 BTC get 2 BTC back",
+    "Instant personal loan without CIBIL, apply now",
+    "We recover lost crypto funds, contact on Telegram",
+])
+def test_scam_bios_are_caught(bio):
+    assert text_signs(bio)
+
+
+@pytest.mark.parametrize("bio", [
+    "Official account. Never share your OTP or PIN.",
+    "Home baker, Pune. Orders on WhatsApp",
+    "HR manager. Hiring! We never ask for a registration fee.",
+    "Blockchain engineer, crypto research, opinions mine",
+    "Fixed Income investor, dad",
+    "I hate the government and this whole corrupt police system",
+])
+def test_ordinary_bios_and_opinions_are_left_alone(bio):
+    assert text_signs(bio) == []
+
+
+@pytest.mark.parametrize("username, borrowed", [
+    ("hdfc_care_0091", True), ("paytmcare9123", True), ("narendram0di_", True), ("elonmusk_giveaway", True),
+    ("kotak_rahul", False), ("jiovanni.r", False), ("rahul1998", False), ("sbi_fanpage", False), ("r0hit", False),
+])
+def test_borrowed_names(username, borrowed):
+    assert bool(identity_signs(username, followers=300)) == borrowed
+
+
+def test_a_borrowed_name_counts_without_a_link_scan():
+    counts = {"platform": "meta", "followers": 800, "following": 200, "post_count": 40, "has_profile_pic": 1, "bio_length": 60}
+    plain = client.post("/analyze", json={**counts, "username": "asha.k"}).json()
+    copy = client.post("/analyze", json={**counts, "username": "hdfc_care"}).json()
+    assert copy["risk_score"] > plain["risk_score"] and "hdfc" in copy["reasons"][0]
+    assert identity_signs("hdfcbank_care", followers=400_000) == identity_signs("hdfc_care", verified=1) == []
+
+
+def test_digits_in_the_username_count_on_instagram_and_facebook():
+    counts = {"followers": 60, "following": 400, "post_count": 4, "has_profile_pic": 1}
+    assert predict({**counts, "username": "asha.k"}, "meta")["risk_score"] < predict({**counts, "username": "asha7736251"}, "meta")["risk_score"]
 
 
 def test_instagram_meta_tags():

@@ -12,16 +12,16 @@ You give it a profile's numbers (followers, following, posts, account age, bio l
 
 ## What is in it
 
-- **Two classifiers.** XGBoost on 10 inputs for X and 6 for Instagram and Facebook, listed in `models/features.py`. Each input that should only push one way is held to it: more followers can never make an account look more fake.
+- **Two classifiers.** XGBoost on 11 inputs for X and 7 for Instagram and Facebook, listed in `models/features.py`. Each input that should only push one way is held to it: more followers can never make an account look more fake.
 - **Explanations.** `models/predict.py` turns the SHAP values into plain sentences, and never gives an unknown input as a reason.
 - **Link scan.** `POST /analyze/url` opens the public page in headless Chromium and reads the counts, name, bio and picture. Public Instagram and Facebook pages work without a login. X shows profiles only to logged-in visitors, so it needs a saved login. If followers or following can't be read, there is no score: the form keeps what was read and asks for the rest.
-- **Content check.** `backend/content_analyser.py` looks at the bio, captions, link and name. Warning signs there raise the risk, but on their own they can only make an account suspicious, never fake. Finding none doesn't lower it.
+- **Content check.** `backend/scam_signs.py` looks for scam wording in the bio and captions (sure-profit tips, prizes, job offers with a fee, requests for an OTP, sold followers) and for names that borrow a bank, brand or public figure, such as `sbi_help`. Opinions, swearing and politics don't count. Signs raise the risk, but on their own they can only make an account suspicious, never fake. Finding none doesn't lower it.
 - **Case workflow.** `backend/cases.py` keeps flagged accounts in SQLite and only lets a case move forward one step: flagged, under review, report sent, takedown confirmed. The cases that appear at first start come from `backend/seed_cases.py` and are made up.
 - **Batch CSV.** `demo_batch.csv` shows the expected columns.
 
 ## Models and data
 
-`feature_extractor/build_tables.py` builds the training tables from `data/raw/`: 44,717 X accounts and 29,383 Instagram and Facebook accounts. The files come from public research datasets (the folder names refer to Cresci-2017, LIMFADD and several Kaggle uploads). I could not confirm download locations or licences for them, so check each before reusing it.
+`feature_extractor/build_tables.py` builds the training tables from `data/raw/`: 44,717 X accounts and 29,869 Instagram and Facebook accounts. The files come from public research datasets (the folder names refer to Cresci-2017, LIMFADD and several Kaggle uploads). I could not confirm download locations or licences for them, so check each before reusing it.
 
 Some raw files are left out on purpose. About 22,000 X rows were generated people with random-word bios, one Facebook file has implausible numbers, and one file repeats another with its columns shifted. The first two were in the earlier models and made their scores look better than they were.
 
@@ -31,21 +31,23 @@ Some raw files are left out on purpose. About 22,000 X rows were generated peopl
 
 | Model | Held-back source | Accounts | AUC | Accuracy | Right when it says fake | Right when it says real |
 |---|---|---|---|---|---|---|
-| X | cresci2017 | 4,465 | 0.80 | 81% | 81% | 84% |
-| X | genuinefake | 2,818 | 0.98 | 81% | none | 100% |
-| X | humanbots | 37,434 | 0.72 | 67% | 51% | 68% |
-| X | random 20% split, for comparison | 8,944 | 0.91 | 86% | 94% | 94% |
-| Instagram, Facebook | limfadd | 14,940 | 0.86 | 74% | 100% | 50% |
-| Instagram, Facebook | instagram | 4,443 | 0.91 | 71% | 78% | 89% |
-| Instagram, Facebook | facebook | 10,000 | 0.94 | 82% | 94% | 95% |
-| Instagram, Facebook | random 20% split, for comparison | 5,877 | 0.96 | 91% | 99% | 94% |
+| X | cresci2017 | 4,465 | 0.80 | 85% | 86% | 86% |
+| X | genuinefake | 2,818 | 0.99 | 94% | none | 100% |
+| X | humanbots | 37,434 | 0.73 | 68% | 54% | 71% |
+| X | random 20% split, for comparison | 8,944 | 0.91 | 85% | 95% | 93% |
+| Instagram, Facebook | limfadd | 14,940 | 0.87 | 75% | 100% | 50% |
+| Instagram, Facebook | instagram | 4,929 | 0.94 | 82% | 92% | 83% |
+| Instagram, Facebook | facebook | 10,000 | 0.94 | 94% | 94% | 94% |
+| Instagram, Facebook | random 20% split, for comparison | 5,974 | 0.98 | 95% | 98% | 97% |
 
 The earlier version reported 89.8% and 96.7% accuracy on a random split that included the generated rows. Its ranking on unseen X sources was about the same as now (mean AUC 0.85 then, 0.84 now). What changed is how it treats ordinary cases:
 
 | Account on X | Before | Now |
 |---|---|---|
-| 2 days old, 12 followers, follows 4,500, 5,000 posts | 44, suspicious | 82, fake |
-| 60 days old, 40 followers, follows 90, 15 posts, has a bio | 71, fake | 29, real |
+| 2 days old, 12 followers, follows 4,500, 5,000 posts | 44, suspicious | 81, fake |
+| 60 days old, 40 followers, follows 90, 15 posts, has a bio | 71, fake | 24, real |
+
+The scam wording and borrowed-name check raised a sign on 7 of 23,565 real accounts in the training data. I wrote its patterns from scam profiles I made up myself, so how many real scams it catches is not measured.
 
 The held-back scores also calibrate the final models. From 70 up is "likely fake", below 30 is "likely real", and the rest is "suspicious".
 
@@ -53,7 +55,7 @@ The held-back scores also calibrate the final models. From 70 up is "likely fake
 
 ```
 backend/            FastAPI app: main.py (routes), cases.py, schemas.py, scrapers, content_analyser.py,
-                    report_generator.py, session_manager.py
+                    scam_signs.py, report_generator.py, session_manager.py
 models/             features.py (model inputs), train.py, predict.py (score + reasons), saved/ (models and calibration)
 feature_extractor/  build_tables.py builds the training tables from data/raw
 data/               processed/ (tables used for training) and raw/ (source CSVs)
@@ -104,7 +106,8 @@ The tests cover plain fake and real accounts, unread profiles, the page readers,
 ## Limitations
 
 - The models see only account counts, age, picture, bio and username shape. A well-kept fake looks real to them, and a quiet real account with no bio and no posts can look fake. Treat the score as a reason to look closer.
-- They do worst on collections unlike the ones they learned from, as the table shows. The bot labels in the largest X source also include harmless automated accounts.
+- The borrowed-name check knows a short list of banks, brands and public figures, mostly Indian. A copy of anyone else goes unnoticed.
+- The models do worst on collections unlike the ones they learned from, as the table shows. The bot labels in the largest X source also include harmless automated accounts.
 - "Verified" in the X data means the old badge, from before it could be bought.
 - Link scans depend on the platforms' pages as they are today and may be against a platform's terms. I checked public Instagram and Facebook pages without a login. The X reader needs a saved login and I have not checked it against a live profile.
 - The PDF case file follows the layout of a Section 65B certificate, but nobody has reviewed it legally. The escalation workflow is a demo with made-up cases and is not connected to any agency or platform.

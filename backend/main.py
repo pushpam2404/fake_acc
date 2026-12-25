@@ -17,7 +17,7 @@ from backend.schemas import (
     SessionCaptureRequest, SessionImportRequest, SessionStatusResponse, PlatformSessionInfo,
 )
 from backend.hosting import is_hosted
-from backend.scoring import ScoringError, add_content_risk, score_account
+from backend.scoring import ScoringError, add_content_risk, score_account, score_numbers
 from backend.scraper_base import parse_platform_and_handle
 from models.features import RAW_COLUMNS
 from models.predict import resolve_platform
@@ -143,7 +143,7 @@ def _add_content(result: dict, profile: dict) -> None:
         username=profile["username"],
         display_name=profile.get("display_name"),
         followers=profile["followers"],
-        post_count=profile.get("post_count"),
+        verified=profile.get("verified"),
     )
     result["content_analysis"] = content
     add_content_risk(result, content["content_risk_score"])
@@ -169,7 +169,7 @@ async def analyze_url(payload: UrlRequest):
         **{k: profile.get(k) for k in ("display_name", "posts", "avatar_url", "bio", "external_url")},
     }
     try:
-        result = score_account(page["raw_features"])
+        result = score_numbers(page["raw_features"])
     except ScoringError:
         return {**page, "platform": model_platform, "risk_score": None, "classification": None,
                 "confidence": None, "reasons": []}

@@ -25,20 +25,21 @@ from models.features import FEATURES, build_features  # noqa: E402
 
 SAVED = ROOT / "models" / "saved"
 MAX_DEPTH = {"twitter": 6, "meta": 4}
-# A scanned page rarely shows everything, so training hides each of these now and then.
+# A scanned page or a half-filled form rarely shows everything, so training often hides these.
 HIDEABLE = [
     ["post_count", "posts_per_day"],
-    ["account_age_days", "posts_per_day"],
+    ["account_age_days", "posts_per_day", "follows_per_day"],
     ["verified"],
     ["description_length"],
     ["has_bio"],
     ["has_profile_pic"],
     ["username_length", "digits_in_username"],
+    ["username_digit_share"],
 ]
-HIDE_SHARE = 0.15
+HIDE_SHARE = 0.3
 
 
-def _fit(x: pd.DataFrame, y: pd.Series, platform: str) -> XGBClassifier:
+def _fit(x: pd.DataFrame, y: pd.Series, source: pd.Series, platform: str) -> XGBClassifier:
     rng = np.random.default_rng(42)
     x = x.copy()
     for group in HIDEABLE:
@@ -50,7 +51,10 @@ def _fit(x: pd.DataFrame, y: pd.Series, platform: str) -> XGBClassifier:
         subsample=0.8, colsample_bytree=0.7, reg_lambda=5, random_state=42, n_jobs=4,
         monotone_constraints=tuple(FEATURES[platform].values()),
     )
-    return model.fit(x, y)
+    # Fakes and real accounts weigh the same within each source. Otherwise a column that only some
+    # sources have would teach the model that leaving it blank is itself a sign.
+    share = y.groupby([source, y]).transform("size") / y.groupby(source).transform("size")
+    return model.fit(x, y, sample_weight=0.5 / share)
 
 
 def _margin(model: XGBClassifier, x: pd.DataFrame) -> np.ndarray:
@@ -84,7 +88,7 @@ def train(platform: str) -> dict:
     margin = np.zeros(len(table))
     for name in source.unique():
         held = source == name
-        margin[held] = _margin(_fit(x[~held], y[~held], platform), x[held])
+        margin[held] = _margin(_fit(x[~held], y[~held], source[~held], platform), x[held])
 
     unseen = {}
     for name in source.unique():
@@ -95,9 +99,9 @@ def train(platform: str) -> dict:
 
     calibrator = _calibrate(margin, y, source)
     a, b = train_test_split(table.index, test_size=0.2, random_state=42, stratify=y)
-    split = _margin(_fit(x.loc[a], y[a], platform), x.loc[b])
+    split = _margin(_fit(x.loc[a], y[a], source[a], platform), x.loc[b])
 
-    model = _fit(x, y, platform)
+    model = _fit(x, y, source, platform)
     model.save_model(SAVED / f"{platform}.json")
     return {
         "slope": float(calibrator.coef_[0, 0]),

@@ -83,6 +83,7 @@ def build_meta() -> pd.DataFrame:
             "post_count": instagram["#posts"],
             "has_profile_pic": instagram["profile pic"],
             "bio_length": instagram["description length"],
+            "username_digit_share": instagram["nums/length username"],
             "is_fake": instagram["fake"],
         }),
         pd.DataFrame({
@@ -92,6 +93,7 @@ def build_meta() -> pd.DataFrame:
             "post_count": facebook["posts_count"],
             "has_profile_pic": facebook["profile_pic"],
             "bio_length": facebook["bio_length"],
+            "username_digit_share": facebook["username_digit_ratio"],
             "is_fake": facebook["is_fake"],
         }),
     ], ignore_index=True)

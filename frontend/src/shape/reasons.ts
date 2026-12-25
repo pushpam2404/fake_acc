@@ -42,7 +42,7 @@ export function isRanked(modelReasons: ReadonlyArray<string>): boolean {
 }
 
 // Older stored cases still carry the first wording.
-const THREAT_PREFIX = /^(Threat Forensics|In the posts and bio): /;
+const THREAT_PREFIX = /^(Threat Forensics|In the posts and bio|In the name): /;
 
 /** URL scans put content findings ahead of the model's ranked reasons; only the latter are "strongest first". */
 export function splitReasons(reasons: ReadonlyArray<string>) {

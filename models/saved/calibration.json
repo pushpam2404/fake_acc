@@ -1,85 +1,85 @@
 {
   "twitter": {
-    "slope": 0.49551460514884266,
-    "intercept": 0.15701468435163204,
+    "slope": 0.510424529618591,
+    "intercept": -0.3093645292678916,
     "random_split": {
       "accounts": 8944,
-      "auc": 0.906,
-      "accuracy": 0.855,
-      "called_fake": 0.17,
-      "right_when_fake": 0.943,
-      "called_real": 0.431,
-      "right_when_real": 0.936
+      "auc": 0.905,
+      "accuracy": 0.854,
+      "called_fake": 0.154,
+      "right_when_fake": 0.951,
+      "called_real": 0.504,
+      "right_when_real": 0.93
     },
     "unseen_source": {
       "cresci2017": {
         "accounts": 4465,
-        "auc": 0.804,
-        "accuracy": 0.811,
-        "called_fake": 0.071,
-        "right_when_fake": 0.808,
-        "called_real": 0.066,
-        "right_when_real": 0.841
+        "auc": 0.799,
+        "accuracy": 0.853,
+        "called_fake": 0.06,
+        "right_when_fake": 0.865,
+        "called_real": 0.121,
+        "right_when_real": 0.863
       },
       "genuinefake": {
         "accounts": 2818,
-        "auc": 0.985,
-        "accuracy": 0.81,
+        "auc": 0.989,
+        "accuracy": 0.936,
         "called_fake": 0.0,
         "right_when_fake": null,
-        "called_real": 0.16,
+        "called_real": 0.118,
         "right_when_real": 1.0
       },
       "humanbots": {
         "accounts": 37434,
-        "auc": 0.725,
-        "accuracy": 0.672,
-        "called_fake": 0.039,
-        "right_when_fake": 0.506,
-        "called_real": 0.932,
-        "right_when_real": 0.685
+        "auc": 0.728,
+        "accuracy": 0.678,
+        "called_fake": 0.044,
+        "right_when_fake": 0.538,
+        "called_real": 0.887,
+        "right_when_real": 0.706
       }
     }
   },
   "meta": {
-    "slope": 0.37197868801888734,
-    "intercept": -0.2741814187949755,
+    "slope": 0.49615608178746146,
+    "intercept": 0.41487887631637643,
     "random_split": {
-      "accounts": 5877,
-      "auc": 0.964,
-      "accuracy": 0.908,
-      "called_fake": 0.376,
-      "right_when_fake": 0.99,
-      "called_real": 0.226,
-      "right_when_real": 0.939
+      "accounts": 5974,
+      "auc": 0.982,
+      "accuracy": 0.951,
+      "called_fake": 0.533,
+      "right_when_fake": 0.98,
+      "called_real": 0.335,
+      "right_when_real": 0.973
     },
     "unseen_source": {
       "limfadd": {
         "accounts": 14940,
-        "auc": 0.86,
-        "accuracy": 0.742,
-        "called_fake": 0.304,
-        "right_when_fake": 1.0,
-        "called_real": 0.502,
-        "right_when_real": 0.499
+        "auc": 0.868,
+        "accuracy": 0.748,
+        "called_fake": 0.498,
+        "right_when_fake": 0.999,
+        "called_real": 0.493,
+        "right_when_real": 0.495
       },
       "instagram": {
-        "accounts": 4443,
-        "auc": 0.914,
-        "accuracy": 0.708,
-        "called_fake": 0.513,
-        "right_when_fake": 0.782,
-        "called_real": 0.103,
-        "right_when_real": 0.889
+        "accounts": 4929,
+        "auc": 0.937,
+        "accuracy": 0.816,
+        "called_fake": 0.472,
+        "right_when_fake": 0.922,
+        "called_real": 0.104,
+        "right_when_real": 0.831
       },
       "facebook": {
         "accounts": 10000,
         "auc": 0.944,
-        "accuracy": 0.815,
+        "accuracy": 0.943,
         "called_fake": 0.501,
         "right_when_fake": 0.944,
-        "called_real": 0.117,
-        "right_when_real": 0.946
+        "called_real": 0.479,
+        "right_when_real": 0.943
       }
     }
   }

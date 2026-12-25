@@ -75,6 +75,10 @@ def _against(name: str, v: float, x: pd.Series) -> str:
         return f"The account is {int(v):,} days old, newer than most real ones in the training data."
     if name == "digits_in_username":
         return f"The username has {_count(v, 'digit')}. Many fake accounts get numbers added automatically."
+    if name == "username_digit_share":
+        return f"Digits make up {v:.0%} of the username. Many fake accounts get numbers added automatically."
+    if name == "follows_per_day":
+        return f"It follows about {_count(max(v, 1), 'new account')} every day. Few people keep that up."
     if name == "username_length":
         return f"The username length ({int(v)} characters) is unusual."
     if name == "verified":
@@ -103,6 +107,10 @@ def _in_favour(name: str, v: float, x: pd.Series) -> str:
         return f"The account is {int(v):,} days old, the kind of history real accounts have."
     if name == "digits_in_username":
         return f"The username has {'no digits' if v == 0 else _count(v, 'digit')}, which is normal for real people."
+    if name == "username_digit_share":
+        return "The username has few or no digits, which is normal for real people."
+    if name == "follows_per_day":
+        return "It follows new accounts slowly, as real accounts do."
     if name == "username_length":
         return f"The username is {int(v)} characters long, a normal length for real people."
     if name == "verified":
@@ -119,9 +127,14 @@ def _reasons(x: pd.Series, pushes: np.ndarray, verdict: str) -> list[str]:
     against = verdict != "REAL"
     signed = pd.Series(pushes if against else -pushes, index=x.index)[x.notna()].sort_values(ascending=False)
     # A push can go against what the input plainly says (a picture counting against); no sentence fits that.
-    odd = {"verified": 1, "has_profile_pic": 1, "has_bio": 1, "digits_in_username": 0} if against else \
+    odd = {"verified": 1, "has_profile_pic": 1, "has_bio": 1, "digits_in_username": 0, "username_digit_share": 0} if against else \
           {"has_profile_pic": 0, "has_bio": 0, "description_length": 0}
     signed = signed.drop([name for name, value in odd.items() if name in signed and x[name] == value])
+    # The same goes for a slow follower counting against, and a name full of digits counting for.
+    if against and x.get("follows_per_day", 1) < 1:
+        signed = signed.drop("follows_per_day", errors="ignore")
+    if not against and x.get("username_digit_share", 0) > 0.2:
+        signed = signed.drop("username_digit_share", errors="ignore")
     say = _against if against else _in_favour
     top = signed[signed > WORTH_SAYING].head(4 if against else 3)
     if top.empty:

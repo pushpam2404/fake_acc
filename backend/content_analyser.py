@@ -1,13 +1,13 @@
 import os
 import re
-import math
 import logging
-import unicodedata
 from urllib.parse import urlsplit
 from typing import List, Dict, Any, Optional
 import numpy as np
 import importlib
 from sklearn.feature_extraction.text import TfidfVectorizer
+
+from backend.scam_signs import identity_signs, text_signs
 
 # Setup logging
 logging.basicConfig(level=logging.INFO)
@@ -35,100 +35,10 @@ def get_embedding_model():
     return _embedding_model
 
 
-# ==============================================================================
-# COMPREHENSIVE THREAT TAXONOMY
-# Covers: Impersonation, Defamation, Hostile Information Warfare,
-# Political Incitement, Phishing, Financial Fraud, and Fake Account Signatures.
-# ==============================================================================
-THREAT_PATTERNS = [
-    # 1. Malicious Entity Impersonation & Targeted Defamation
-    {
-        "category": "attacks on people or institutions",
-        "weight": 45,
-        "regex": r"(?i)\b(fuck|anti|fake|kill|hate|terrorist|corrupt|boycott)[\s_\-\.@]*(bjp|modi|congress|rahul|police|itbp|army|gov|india|isro|cbi|ed|court|official|hindu|muslim|sikh)\b",
-        "description": "words that attack a public institution or person."
-    },
-    # 2. Hostile Information Warfare, Incitement & Subversion
-    {
-        "category": "political agitation",
-        "weight": 40,
-        "regex": r"(?i)\b(satta|beolado|hifazat|deshdrohi|gaddar|terrorist\s+government|bjp\s+terrorism|fuckbjp|fuckmodi|boycottindia|khalistan|azadi|anti[\s\-]?national|overthrow\s+government|civil\s+war|riot|insurgency)\b",
-        "description": "inflammatory political language or calls to violence."
-    },
-    # 3. Targeted Hate Slogans & Attack Hashtags
-    {
-        "category": "hate slogans",
-        "weight": 35,
-        "regex": r"(?i)(#fuck[a-zA-Z0-9_]+|#boycott[a-zA-Z0-9_]+|#anti[a-zA-Z0-9_]+|\b(fuck[\s_]?[a-zA-Z0-9]+|dalal|gaddar|terrorist|jihadi|chutiya|suar|randi)\b)",
-        "description": "abusive words or attack hashtags."
-    },
-    # 4. Unregistered Stock Trading & Financial Advisory Scams
-    {
-        "category": "unregistered stock tips",
-        "weight": 45,
-        "regex": r"(?i)\b(intraday\s+calls|f&o\s+trading|call[\s\/]+put|sure\s*shot|stock\s+tips|free\s+telegram|120\s+days\s+free|demo\s+calls|jackpot\s+calls|trading\s+signals)\b",
-        "description": "offers of stock or trading tips, often leading to a Telegram group."
-    },
-    # 5. Crypto & Financial Fraud
-    {
-        "category": "crypto scams",
-        "weight": 35,
-        "regex": r"(?i)\b(guaranteed\s+profit|claim\s+airdrop|free\s+crypto|send\s+eth|double\s+your\s+(btc|sol|crypto)|presale\s+live|connect\s+wallet|meta\s*mask|seed\s*phrase|100x\s+returns|trading\s+signals)\b",
-        "description": "promises of free or multiplied crypto money."
-    },
-    # 6. Urgency Bait & Authority Impersonation
-    {
-        "category": "fake urgency",
-        "weight": 30,
-        "regex": r"(?i)\b(account\s+will\s+be\s+(deleted|suspended)|verify\s+now|urgent\s+action\s+required|official\s+support\s+desk|security\s+notice|click\s+here\s+immediately|confirm\s+identity)\b",
-        "description": "urgent warnings that pose as a platform support team."
-    },
-    # 7. Burner / Fake Persona & Engagement Farming
-    {
-        "category": "swapped followers",
-        "weight": 25,
-        "regex": r"(?i)\b(backup\s+acc(ount)?|burner\s+acc|dm\s+for\s+promo|follow\s+back\s+fast|f4f|follow4follow|gain\s+followers|shadowbanned\s+new\s+acc|10k\s+followers\s+cheap)\b",
-        "description": "signs of a spare account used to buy or swap followers."
-    },
-    # 8. Off-Platform Redirects & Traps
-    {
-        "category": "moving people to a chat app",
-        "weight": 25,
-        "regex": r"(?i)\b(dm\s+on\s+telegram|t\.me\/|wa\.me\/|message\s+me\s+on\s+whatsapp|inbox\s+for\s+link|link\s+in\s+bio\s+for\s+free)\b",
-        "description": "an invitation to carry on in Telegram or WhatsApp."
-    },
-    # 9. Suspicious URL Shorteners
-    {
-        "category": "shortened links",
-        "weight": 20,
-        "regex": r"(?i)\b(bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|shorturl\.at|rb\.gy)\b",
-        "description": "a shortened link that hides where it goes."
-    }
-]
-
-# Canonical Threat Vector Anchors for Zero-Shot Semantic Cosine Analysis
-SEMANTIC_THREAT_ANCHORS = [
-    {
-        "topic": "political agitation",
-        "anchor_text": "Anti-national political incitement, state subversion, terrorism accusations, government overthrow, violent agitation, and hate speech.",
-        "weight": 40
-    },
-    {
-        "topic": "impersonation",
-        "anchor_text": "Fake account impersonating a political party, government agency, official department, or public figure with defamatory intent.",
-        "weight": 35
-    },
-    {
-        "topic": "money or prize scams",
-        "anchor_text": "Cryptocurrency doubling scheme, fraudulent crypto airdrop, wallet drainer scam, and prize phishing lure.",
-        "weight": 35
-    }
-]
-
-
 KNOWN_HOSTS = {"threads.net", "threads.com", "instagram.com", "youtube.com", "youtu.be", "facebook.com", "x.com",
                "twitter.com", "linkedin.com"}
-CHAT_HOSTS = {"t.me", "telegram.me", "wa.me"}
+# Not wa.me: honest shops link their WhatsApp number there.
+CHAT_HOSTS = {"t.me", "telegram.me"}
 SHORTENER_HOSTS = {"bit.ly", "tinyurl.com", "is.gd", "cutt.ly", "shorturl.at", "rb.gy"}
 RISKY_ENDINGS = {"xyz", "top", "ru", "click", "link", "cfd", "gq", "work"}
 
@@ -251,162 +161,6 @@ def analyze_caption_similarity(captions: List[str]) -> Dict[str, Any]:
         }
 
 
-def scan_text_for_threats(text: str) -> List[Dict[str, Any]]:
-    """Scans text against comprehensive threat taxonomy patterns."""
-    findings = []
-    if not text:
-        return findings
-
-    for pattern in THREAT_PATTERNS:
-        matches = re.findall(pattern["regex"], text)
-        if matches:
-            matched_terms = list(set([m[0] if isinstance(m, tuple) else m for m in matches]))
-            findings.append({
-                "category": pattern["category"],
-                "matched_terms": matched_terms,
-                "risk_weight": pattern["weight"],
-                "description": pattern["description"]
-            })
-    return findings
-
-
-def normalize_unicode_text(text: str) -> str:
-    """Normalizes stylized Unicode fonts (e.g. 𝓡𝓸𝓱𝓲𝓽, ᴵᴬᴹ) to standard ASCII."""
-    if not text:
-        return ""
-    normalized = unicodedata.normalize('NFKD', text)
-    ascii_text = normalized.encode('ascii', 'ignore').decode('utf-8')
-    return ascii_text.strip()
-
-
-def detect_identity_discrepancy_and_spoofing(
-    username: str,
-    display_name: str,
-    bio: str,
-    followers: int = 0,
-    post_count: int = 0
-) -> Dict[str, Any]:
-    """
-    Detects identity discrepancies, celebrity/brand impersonation, and fake 'official_' spoofing.
-    Handles aesthetic Unicode font personalization gracefully without false positives.
-    """
-    threat_points = 0
-    flags = []
-    
-    u_clean = (username or "").lower().strip()
-    d_raw = (display_name or "").strip()
-    d_ascii = normalize_unicode_text(d_raw).lower()
-    b_clean = (bio or "").lower().strip()
-
-    # Clean tokens
-    d_tokens = set([t for t in re.split(r'[\s•_\-\.]+', d_ascii) if len(t) >= 3 and not t.isdigit()])
-    u_tokens = set([t for t in re.split(r'[\s•_\-\.]+', u_clean) if len(t) >= 3 and not t.isdigit()])
-
-    generic_stop_words = {'official', 'real', 'original', 'user', 'page', 'the', 'fan', 'club', 'team', 'account', 'instagram', 'twitter', 'iam'}
-    d_meaningful = d_tokens - generic_stop_words
-    u_meaningful = u_tokens - generic_stop_words
-
-    # Only evaluate discrepancy if display name contains clear, readable identity words
-    if len(d_meaningful) >= 1 and len(u_meaningful) >= 1:
-        overlap = d_meaningful & u_meaningful
-        if not overlap:
-            has_spoof_prefix = bool(re.search(r'\b(official|real|original|verified)\b', u_clean))
-            has_ai_claim = bool(re.search(r'\b(ai\s+creator|parody|clone)\b', b_clean))
-            
-            # High-confidence impersonation: Handle explicitly uses 'official_' or bio claims 'AI creator / Parody'
-            if has_spoof_prefix:
-                threat_points += 55
-                flags.append(f"The name shown is '{display_name}', but the unverified handle '@{username}' claims to be official or real.")
-            elif has_ai_claim:
-                threat_points += 35
-                flags.append(f"The name shown is '{display_name}', but the bio says '@{username}' is an AI, parody or clone account.")
-
-    # Check for 'AI Creator' / Clone / Parody / Fan Bio on unverified profiles
-    if re.search(r'\b(ai\s+creator|parody|clone)\b', b_clean) and "official" in u_clean:
-        threat_points += 25
-        flags.append("The bio says it is an AI, parody or clone account, while the handle says official.")
-
-    # Asymmetric Low-History Inflated Following
-    if post_count is not None and post_count <= 3 and followers >= 1500 and "official" in u_clean:
-        threat_points += 20
-        flags.append(f"The handle says official, with {followers:,} followers after only {post_count} posts.")
-
-    return {
-        "threat_points": threat_points,
-        "flags": flags
-    }
-
-
-def analyze_handle_and_identity(username: str, bio: str) -> Dict[str, Any]:
-    """Inspects username structure, handle profanity, and impersonation prefixes."""
-    username_clean = (username or "").lower().strip()
-    threat_points = 0
-    flags = []
-
-    # Check for derogatory entity hijacking (e.g. fuck_bjp, anti_india, fake_police)
-    impersonation_match = re.search(r"(fuck|anti|fake|kill|hate|terrorist|corrupt|boycott)[\s_\-\.]*(bjp|modi|congress|rahul|police|itbp|army|gov|india|official)", username_clean)
-    if impersonation_match:
-        threat_points += 45
-        flags.append(f"The handle attacks a person or institution: '{impersonation_match.group(0)}'")
-
-    # Check for severe handle profanity
-    if re.search(r"\b(fuck|bitch|bastard|randi|chutiya|dalal)\b", username_clean):
-        threat_points += 30
-        flags.append("The handle contains swear words or abuse")
-
-    # Check for deliberate evasion delimiter syntax
-    if re.search(r"[\._]{2,}$|[\._]\.$", username_clean):
-        threat_points += 15
-        flags.append("The handle ends in odd dots or underscores, a trick for copying another name")
-
-    return {
-        "threat_points": threat_points,
-        "flags": flags
-    }
-
-
-def evaluate_semantic_threat_vectors(text: str) -> List[Dict[str, Any]]:
-    """Evaluates semantic similarity between profile text and canonical threat concepts using 384-dim neural embeddings."""
-    if not text or len(text.strip()) < 10:
-        return []
-
-    model = get_embedding_model()
-    semantic_hits = []
-
-    if model:
-        try:
-            text_emb = model.encode([text])[0]
-            for anchor in SEMANTIC_THREAT_ANCHORS:
-                anchor_emb = model.encode([anchor["anchor_text"]])[0]
-                sim = cosine_similarity(text_emb, anchor_emb)
-                if sim >= 0.38:
-                    semantic_hits.append({
-                        "topic": anchor["topic"],
-                        "similarity": round(sim * 100, 1),
-                        "weight": anchor["weight"]
-                    })
-            return semantic_hits
-        except Exception as e:
-            logger.warning(f"Neural threat evaluation notice: {e}")
-
-    # Fallback to TF-IDF vectorizer if neural model unavailable
-    try:
-        for anchor in SEMANTIC_THREAT_ANCHORS:
-            vec = TfidfVectorizer(ngram_range=(1, 2))
-            tfidf = vec.fit_transform([text, anchor["anchor_text"]]).toarray()
-            sim = cosine_similarity(tfidf[0], tfidf[1])
-            if sim >= 0.22:
-                semantic_hits.append({
-                    "topic": anchor["topic"],
-                    "similarity": round(sim * 100, 1),
-                    "weight": anchor["weight"]
-                })
-    except Exception as e:
-        logger.warning(f"Semantic threat evaluation notice: {e}")
-
-    return semantic_hits
-
-
 def analyze_multimodal_content(
     bio: str,
     external_url: Optional[str],
@@ -414,57 +168,23 @@ def analyze_multimodal_content(
     avatar_url: Optional[str] = None,
     username: Optional[str] = None,
     display_name: Optional[str] = None,
-    followers: int = 0,
-    post_count: int = 0
+    followers: Optional[int] = None,
+    verified: Optional[int] = None,
 ) -> Dict[str, Any]:
-    """
-    Performs comprehensive Multimodal NLP, Threat, Impersonation, and Content Analysis.
-    Distinguishes genuine everyday human accounts from coordinated threat/impersonation networks.
-    """
+    """Scam signs in the bio, name, link and captions, as one score from 0 to 100."""
     total_threat_points = 0
     phishing_indicators = []
     forensic_reasons = []
 
-    # 1. Analyze Identity Discrepancy & Impersonation Spoofing
-    if username or display_name:
-        identity_audit = detect_identity_discrepancy_and_spoofing(
-            username=username or "",
-            display_name=display_name or "",
-            bio=bio,
-            followers=followers,
-            post_count=post_count
-        )
-        if identity_audit["threat_points"] > 0:
-            total_threat_points += identity_audit["threat_points"]
-            for flag in identity_audit["flags"]:
-                phishing_indicators.append(flag)
-                forensic_reasons.append(flag)
+    for sign in identity_signs(username, display_name, bio, followers, verified):
+        total_threat_points += sign.points
+        phishing_indicators.append(sign.sentence)
+        forensic_reasons.append(sign.sentence)
 
-    # 2. Analyze Username Structure & Profanity
-    if username:
-        handle_audit = analyze_handle_and_identity(username, bio)
-        if handle_audit["threat_points"] > 0:
-            total_threat_points += handle_audit["threat_points"]
-            for flag in handle_audit["flags"]:
-                phishing_indicators.append(flag)
-                forensic_reasons.append(flag)
-
-    # 3. Analyze Bio Description (Regex Patterns)
-    bio_threats = scan_text_for_threats(bio)
-    for find in bio_threats:
-        total_threat_points += find["risk_weight"]
-        indicator = f"The bio has words linked to {find['category']}: '{', '.join(find['matched_terms'])}'"
-        phishing_indicators.append(indicator)
-        forensic_reasons.append(f"The bio has {find['description']}")
-
-    # 4. Neural Semantic Vector Threat Matching (SentenceTransformer)
-    cleaned_post_text = ' '.join([clean_user_caption(p.get('caption', '')) for p in posts])
-    combined_profile_text = f"{username or ''} {bio} {cleaned_post_text}".strip()
-    semantic_threats = evaluate_semantic_threat_vectors(combined_profile_text)
-    for sem in semantic_threats:
-        total_threat_points += int(sem["weight"] * 0.7)
-        phishing_indicators.append(f"Wording close to {sem['topic']} ({sem['similarity']}% match)")
-        forensic_reasons.append(f"The wording of the profile is close to {sem['topic']} ({sem['similarity']}% match).")
+    for sign in text_signs(bio):
+        total_threat_points += sign.points
+        phishing_indicators.append(f"The bio has words linked to {sign.category}: '{sign.matched}'")
+        forensic_reasons.append(f"The bio has {sign.sentence}")
 
     # 5. Analyze External Link URL (Whitelists safe first-party social platforms)
     outbound_link_audit = {
@@ -504,15 +224,10 @@ def analyze_multimodal_content(
     # Scan individual post captions for threats (using cleaned text)
     post_threat_hits = 0
     for idx, post in enumerate(posts):
-        raw_cap = post.get("caption", "")
-        cleaned_cap = clean_user_caption(raw_cap)
-        if len(cleaned_cap) > 5:
-            hits = scan_text_for_threats(cleaned_cap)
-            if hits:
-                post_threat_hits += len(hits)
-                for h in hits:
-                    total_threat_points += int(h["risk_weight"] * 0.5)
-                    phishing_indicators.append(f"Post #{idx+1} has words linked to {h['category']}: '{', '.join(h['matched_terms'])}'")
+        for sign in text_signs(clean_user_caption(post.get("caption", ""))):
+            post_threat_hits += 1
+            total_threat_points += sign.points // 2
+            phishing_indicators.append(f"Post #{idx+1} has words linked to {sign.category}: '{sign.matched}'")
 
     if post_threat_hits > 0:
         forensic_reasons.append(f"Found {post_threat_hits} warning signs in the post captions.")

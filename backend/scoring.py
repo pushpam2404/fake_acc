@@ -1,6 +1,7 @@
 """Single entry point for turning account features into a scored result."""
 from typing import Any, TypedDict
 
+from backend.scam_signs import identity_signs
 from models.predict import classify, confidence, predict
 
 
@@ -16,8 +17,8 @@ class ScoringError(Exception):
     """The account could not be scored."""
 
 
-def score_account(features: dict[str, Any]) -> AnalyzeResult:
-    """Score one account. `features` may carry a "platform" key (default "auto").
+def score_numbers(features: dict[str, Any]) -> AnalyzeResult:
+    """The model's score on its own. `features` may carry a "platform" key (default "auto").
     None means unknown. Without both followers and following there is nothing to judge."""
     known = {k: v for k, v in features.items() if v is not None}
     if "followers" not in known or "following" not in known:
@@ -26,6 +27,16 @@ def score_account(features: dict[str, Any]) -> AnalyzeResult:
     if "error" in result:
         raise ScoringError(result["error"])
     return result  # type: ignore[return-value]
+
+
+def score_account(features: dict[str, Any]) -> AnalyzeResult:
+    """The model's score, raised when the username borrows a known name."""
+    result = score_numbers(features)
+    signs = identity_signs(features.get("username"), followers=features.get("followers"), verified=features.get("verified"))
+    if signs:
+        add_content_risk(result, sum(sign.points for sign in signs))
+        result["reasons"][:0] = [f"In the name: {sign.sentence}" for sign in signs]
+    return result
 
 
 # Wording alone can make an account suspicious but never fake: at most this much of the remaining doubt.

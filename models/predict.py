@@ -141,109 +141,109 @@ def translate_shap_to_english(
     if not is_fake or shap_value < 0:
         if feature_name == 'follower_following_ratio':
             if total_followers >= 500000 and val >= 50.0:
-                return f"High-authority public figure footprint ({total_followers:,} followers over {total_following} following)."
+                return f"It has far more followers ({total_followers:,}) than it follows ({total_following:,}), as well-known real accounts do."
             elif total_followers >= 5000 and val >= 5.0:
-                return f"Creator/public audience distribution ({total_followers:,} followers with {val}x organic reach)."
+                return f"It has {total_followers:,} followers, far more than it follows, like many creator accounts run by real people."
             elif total_followers < 5000 and val >= 3.0:
-                return f"Selective personal social circle ({total_followers:,} followers vs {total_following} following)."
+                return f"It has {total_followers:,} followers and follows {total_following:,}, like a real person's own circle."
             elif val >= 0.3:
-                return f"Balanced peer-to-peer reciprocal ratio ({val}), typical of genuine personal human social circles."
+                return f"Its followers and follows are balanced ({val}), as with most real people."
             else:
-                return f"Moderate reciprocal follower ratio ({val}) within acceptable baseline human thresholds."
+                return f"The balance of followers and follows ({val}) is normal for real accounts."
 
         human_translations = {
-            'posts_per_day': f"Organic posting tempo ({val} posts/day), consistent with natural human usage patterns.",
-            'account_age_days': f"Established account tenure ({int_val} days), showing an authentic long-term activity history.",
-            'reputation_score': f"Strong network reputation index ({val}), indicating reciprocated follower trust.",
-            'digits_in_username': f"Natural username construction ({int_val} digits), matching human naming patterns.",
-            'digit_ratio_username': f"Low numerical concentration in username ({val}), reflecting non-automated registration.",
-            'username_length': f"Standard handle length ({int_val} chars), typical of human-chosen handles.",
-            'verified': "Verified account badge confirms official identity authentication.",
-            'has_url': "Associated bio URL aligns with authentic portfolio or verified profile link.",
-            'has_profile_pic': "Presence of an authentic profile picture/avatar.",
-            'bio_length': f"Well-developed profile biography ({int_val} characters) demonstrating genuine self-expression.",
-            'post_count': f"Consistent and natural posting activity ({int_val} total posts).",
-            'following': f"Normal following volume ({int_val} accounts), avoiding aggressive follow-for-follow patterns.",
-            'followers': f"Established follower audience ({int_val:,} followers) consistent with organic engagement."
+            'posts_per_day': f"It posts {val} times a day, a normal pace for real people.",
+            'account_age_days': f"The account is {int_val} days old, the kind of history real accounts have.",
+            'reputation_score': f"Its follower reputation score is high ({val}), as with real accounts.",
+            'digits_in_username': f"The username has {int_val} digits, which is normal for real people.",
+            'digit_ratio_username': f"Few of the characters in the username are digits ({val}), as with most real accounts.",
+            'username_length': f"The username is {int_val} characters long, a normal length for real people.",
+            'verified': "It is a verified account, a strong sign of a real account.",
+            'has_url': "It has a web link (URL) in its bio, as many real accounts do.",
+            'has_profile_pic': "It has a profile picture, as real accounts usually do.",
+            'bio_length': f"The bio is filled in ({int_val} characters), as real people often do.",
+            'post_count': f"It has {int_val} posts in total, a normal amount for real accounts.",
+            'following': f"It follows {int_val} accounts, a normal number for real people.",
+            'followers': f"It has {int_val:,} followers, an audience real accounts build over time."
         }
-        return human_translations.get(feature_name, f"Metric '{feature_name}' ({val}) conforms to genuine user benchmarks.")
+        return human_translations.get(feature_name, f"The value of {feature_name.replace('_', ' ')} ({val}) is normal for real accounts.")
 
     # 2. Positive SHAP impact (evidence indicating BOT / SUSPICIOUS behavior)
     if feature_name == 'follower_following_ratio':
         if val < 0.1:
-            return f"Severely depressed follower-to-following ratio ({val}) — aggressive outbound following with minimal reciprocation."
+            return f"It has very few followers for how many it follows (ratio {val}). Many fake accounts look like this."
         elif val > 50.0:
-            return f"Uncharacteristically high follower ratio ({val}) disconnected from organic post interaction rates."
-        return f"Anomalous follower-to-following distribution ratio ({val}) deviating from human norms."
+            return f"It has unusually many followers for the number it follows (ratio {val})."
+        return f"Its balance of followers and follows (ratio {val}) is unusual."
 
     elif feature_name == 'posts_per_day':
         if val > 30.0:
-            return f"Hyper-velocity posting density ({val} posts/day) exceeds physical human content creation limits."
+            return f"It posts {val} times a day, more than a person could write by hand."
         elif val == 0:
-            return "Zero posting cadence (0 posts/day) indicative of a dormant or scraping sleeper bot."
-        return f"Irregular automated posting frequency ({val} posts per day)."
+            return "It posts 0 times a day. Some fake accounts sit quiet like this."
+        return f"It posts {val} times a day, in an unusual pattern."
 
     elif feature_name == 'account_age_days':
         if int_val <= 7:
-            return f"Disposable account footprint — created only {int_val} days ago, characteristic of rapid bot farm deployment."
+            return f"The account is only {int_val} days old. Many fake accounts are new."
         elif int_val <= 30:
-            return f"Fresh account creation date ({int_val} days old), exhibiting premature high-volume activity."
-        return f"Atypical temporal account age metric ({int_val} days)."
+            return f"The account is new, only {int_val} days old."
+        return f"The account age, {int_val} days, is unusual."
 
     elif feature_name == 'reputation_score':
         if val < 0.15:
-            return f"Critically degraded network reputation score ({val}), heavily skewed toward spam broadcasting."
-        return f"Suppressed reputation index ({val}) reflecting one-sided audience engagement."
+            return f"Its follower reputation score is very low ({val}): it follows many and few follow back."
+        return f"Its follower reputation score is low ({val})."
 
     elif feature_name == 'digits_in_username':
         if int_val >= 4:
-            return f"High algorithmic entropy in handle ({int_val} trailing digits), signature of automated script registration."
-        return f"Suspicious numerical suffix detected in handle ({int_val} digits)."
+            return f"The username has {int_val} digits. Many fake accounts get numbers added automatically."
+        return f"The username has {int_val} digits, which counts against it."
 
     elif feature_name == 'digit_ratio_username':
-        return f"High digit-to-letter concentration in username ({round(val * 100, 1)}% numeric), matching bot farm patterns."
+        return f"{round(val * 100, 1)}% of the username is digits. Many fake accounts look like this."
 
     elif feature_name == 'username_length':
         if int_val > 15:
-            return f"Abnormally long generated handle ({int_val} chars), typical of programmatic batch registration."
-        return f"Atypical username length ({int_val} characters)."
+            return f"The username is long ({int_val} characters), as machine-made names often are."
+        return f"The username length ({int_val} characters) is unusual."
 
     elif feature_name == 'verified':
-        return "Unverified account status paired with high-velocity propagation behavior."
+        return "It is an unverified account, which counts against it here."
 
     elif feature_name == 'has_url':
-        return "Suspicious external URL payload in bio, commonly leveraged for phishing or traffic redirection."
+        return "The web link (URL) in the bio looks risky. Links like this are often used to scam people."
 
     elif feature_name == 'has_profile_pic':
-        return "Missing profile picture (default blank avatar), consistent with mass-produced throwaway bots."
+        return "It has no profile picture. Many fake accounts never add one."
 
     elif feature_name == 'bio_length':
         if int_val == 0:
-            return "Completely absent biography (0 characters), omitting baseline personal or organizational identity."
+            return "The bio is empty. Many fake accounts skip it."
         elif int_val < 15:
-            return f"Sparse/placeholder profile description ({int_val} characters), typical of automated spam shells."
-        return f"Anomalous biography structure ({int_val} characters)."
+            return f"The bio is very short ({int_val} characters), as on many fake accounts."
+        return f"The bio ({int_val} characters) is unusual."
 
     elif feature_name == 'post_count':
         if int_val == 0:
-            return "Zero published posts despite active following, characteristic of a silent lurking/scraper bot."
+            return "It has 0 posts in total, yet it follows other accounts."
         elif int_val > 20000:
-            return f"Massive post volume ({int_val:,} posts) indicative of automated continuous syndication."
-        return f"Unusual total post count distribution ({int_val} posts)."
+            return f"It has {int_val:,} posts in total, more than people usually write."
+        return f"Its post count ({int_val}) is unusual."
 
     elif feature_name == 'following':
         if int_val > 2000:
-            return f"Mass-following behavior detected ({int_val:,} accounts followed), typical of aggressive follow-back rings."
+            return f"It follows {int_val:,} accounts. Fake accounts often follow many to get followed back."
         elif int_val < 5:
-            return f"Near-zero following connection count ({int_val} accounts), operating as an isolated broadcast node."
-        return f"Anomalous following metric ({int_val:,} followed accounts)."
+            return f"It follows only {int_val} accounts, which is unusual."
+        return f"It follows {int_val:,} accounts, which is unusual."
 
     elif feature_name == 'followers':
         if int_val < 20:
-            return f"Extremely restricted follower footprint ({int_val} followers) despite active network interactions."
-        return f"Statistically anomalous follower count ({int_val:,} followers)."
+            return f"It has only {int_val} followers."
+        return f"Its follower count ({int_val:,}) is unusual."
 
-    return f"Elevated anomaly score detected in {feature_name.replace('_', ' ').title()} ({val})."
+    return f"The value of {feature_name.replace('_', ' ')} ({val}) is unusual."
 
 
 def resolve_platform(features_dict: dict, platform: str = "auto") -> str:
@@ -341,12 +341,12 @@ def predict(features_dict: dict, platform: str = "auto") -> dict:
     if not reasons:
         if classification == "REAL":
             reasons = [
-                "Follower-to-following ratio aligns with authentic human social benchmarks.",
-                "Consistent posting timeline and healthy profile tenure.",
-                "Profile metadata and engagement indicators show organic human operation."
+                "Overall, followers and follows look like a real account's.",
+                "Overall, how it posts looks like a real account.",
+                "Overall, a real person seems to run it."
             ]
         else:
-            reasons = ["Multiple anomalous telemetry metrics exceed automated risk thresholds."]
+            reasons = ["Several numbers together look unusual."]
 
     # Compute continuous dynamic confidence from exact probability
     if classification == "FAKE":

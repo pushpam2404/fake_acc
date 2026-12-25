@@ -2,14 +2,14 @@ import type { Axis } from './geometry';
 
 // Ordered most specific first: several ratio and posting sentences also mention "followers" or "following".
 const RULES: ReadonlyArray<[RegExp, ReadonlyArray<Axis>]> = [
-  [/posts\/day|posting (tempo|cadence|frequency|density|activity|timeline)|published posts|post (volume|count)/i, ['posts']],
-  [/account (creation|footprint|tenure|age)|tenure \(|created only/i, ['age']],
+  [/posts\/day|posting (tempo|cadence|frequency|density|activity|timeline)|published posts|post (volume|count)|\ba day\b|posts in total|how it posts/i, ['posts']],
+  [/account (creation|footprint|tenure|age)|tenure \(|created only|days? old/i, ['age']],
   [/\burl\b|unverified account|verified account/i, []],
   [/username|handle/i, ['handle']],
   [/biography|profile description|\bbio\b/i, ['bio']],
   [/profile picture|avatar|visual identity/i, ['photo']],
-  [/ratio|reputation|followers vs|public figure footprint|audience distribution/i, ['followers', 'following']],
-  [/following|accounts followed|followed accounts/i, ['following']],
+  [/ratio|reputation|followers vs|public figure footprint|audience distribution|than it follows|followers (and follows|for)\b/i, ['followers', 'following']],
+  [/following|accounts followed|followed accounts|\bit follows\b/i, ['following']],
   [/follower/i, ['followers']],
 ];
 
@@ -19,7 +19,7 @@ export function reasonAxes(reason: string): ReadonlyArray<Axis> {
 }
 
 // The wording predict.py uses for evidence that the account is authentic.
-const SUPPORTS = /authentic|high-authority|creator\/public|selective personal|balanced peer|moderate reciprocal|organic (posting|human|engagement)|established (account|follower)|strong network|natural (username|posting)|low numerical|standard handle|verified account badge|well-developed|normal following|genuine (user|human)|consistent posting/i;
+const SUPPORTS = /authentic|high-authority|creator\/public|selective personal|balanced peer|moderate reciprocal|organic (posting|human|engagement)|established (account|follower)|strong network|natural (username|posting)|low numerical|standard handle|verified account badge|well-developed|normal following|genuine (user|human)|consistent posting|\breal (accounts?|person|people)\b/i;
 
 /** Whether the model's ranked reasons argue for the account. A response only ever uses one direction. */
 export function supportsAccount(modelReasons: ReadonlyArray<string>): boolean {
@@ -27,7 +27,7 @@ export function supportsAccount(modelReasons: ReadonlyArray<string>): boolean {
 }
 
 // predict.py's stand-ins for when SHAP gives nothing: general sentences, in no particular order.
-const UNRANKED = /aligns with authentic human social benchmarks|healthy profile tenure|organic human operation|anomalous telemetry metrics/i;
+const UNRANKED = /aligns with authentic human social benchmarks|healthy profile tenure|organic human operation|anomalous telemetry metrics|^overall,|several numbers together/i;
 
 export function isRanked(modelReasons: ReadonlyArray<string>): boolean {
   return !modelReasons.some((r) => UNRANKED.test(r));

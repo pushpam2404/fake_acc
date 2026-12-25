@@ -62,7 +62,7 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
             unlabelled={missingAxes(features, platform)}
             label={`Shape of the account: ${axes.join(', ')}.`}
           />
-        ) : <p>Not drawn: the file has no followers, following or post_count column.</p>}
+        ) : <p>Not drawn: this row has no followers or following number.</p>}
       </section>
 
       {score && (

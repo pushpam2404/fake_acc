@@ -4,15 +4,15 @@ import { PRESET_ACCOUNTS } from '../presets';
 import type { Platform } from '../shape/geometry';
 import type { AccountFeatures, AnalyzeResponse } from '../types';
 import { useToasts } from '../ui/Toast';
-import { isUnread } from './link';
+import { toForm } from './link';
 
 /** A result together with exactly the inputs that produced it. */
 export interface Scored {
   result: AnalyzeResponse;
   features: AccountFeatures;
   platform: Platform;
-  /** How a link scan got its numbers: 'unread' means the score is not about this account. */
-  link?: 'read' | 'unread';
+  /** Its numbers were read from a link, not typed. */
+  fromLink?: boolean;
 }
 
 export function useScan() {
@@ -20,13 +20,15 @@ export function useScan() {
   const [presetId, setPresetId] = useState<string>('tw_bot');
   const [form, setForm] = useState<AccountFeatures>(PRESET_ACCOUNTS[0].features);
   const [scored, setScored] = useState<Scored | null>(null);
+  /** The handle of a scanned link that didn't show enough to score. */
+  const [unread, setUnread] = useState<string | null>(null);
   const [stale, setStale] = useState(false);
   const [busy, setBusy] = useState<'score' | 'url' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [escalating, setEscalating] = useState(false);
   const toasts = useToasts();
 
-  const clear = () => { setScored(null); setStale(false); setError(null); };
+  const clear = () => { setScored(null); setUnread(null); setStale(false); setError(null); };
 
   const load = (nextPlatform: Platform, id?: string) => {
     const preset = PRESET_ACCOUNTS.find((p) => (id ? p.id === id : p.platform === nextPlatform));
@@ -43,7 +45,7 @@ export function useScan() {
     setStale(true);
   };
 
-  const run = async (kind: 'score' | 'url', request: () => Promise<Scored>, fallback: string) => {
+  const run = async (kind: 'score' | 'url', request: () => Promise<Scored | null>, fallback: string) => {
     if (busy) { return; }
     setBusy(kind);
     clear();
@@ -57,8 +59,8 @@ export function useScan() {
   };
 
   const score = () => {
-    if (![form.followers, form.following, form.post_count].every(Number.isFinite)) {
-      setError('Enter followers, following and posts first.');
+    if (![form.followers, form.following].every(Number.isFinite)) {
+      setError('Enter followers and following first.');
       return Promise.resolve();
     }
     return run('score', async () => {
@@ -69,18 +71,20 @@ export function useScan() {
 
   const scanUrl = (url: string) => run('url', async () => {
     const result = await analyzeUrl(url);
-    const raw = result.raw_features ?? { followers: 0, following: 0, post_count: 0 };
-    const unread = isUnread(raw);
-    const found: Platform = result.platform === 'twitter' || result.platform === 'meta' ? result.platform : platform;
-    // Leave the fields empty rather than showing stand-in numbers as this account's.
-    setForm(unread ? { username: result.username, followers: Number.NaN, following: Number.NaN, post_count: Number.NaN } : raw);
+    const features = toForm(result.raw_features);
+    const found: Platform = result.platform === 'twitter' ? 'twitter' : 'meta';
+    setForm(features);
     setPlatform(found);
     setPresetId('');
-    return { result, features: raw, platform: found, link: unread ? 'unread' as const : 'read' as const };
+    if (result.classification === null) {
+      setUnread(result.username);
+      return null;
+    }
+    return { result, features, platform: found, fromLink: true };
   }, 'Could not scan that profile. The server may be offline or rate-limited.');
 
   const exportPdf = async () => {
-    if (!scored || scored.link === 'unread') { return; }
+    if (!scored) { return; }
     const username = scored.result.username || scored.features.username || 'target_profile';
     try {
       const blob = await downloadReport(username, scored.features, scored.result);
@@ -98,7 +102,7 @@ export function useScan() {
   };
 
   const openCase = async () => {
-    if (!scored || scored.link === 'unread' || escalating) { return; }
+    if (!scored || escalating) { return; }
     const { result, features } = scored;
     if (result.classification === 'REAL') { return; }
     setEscalating(true);
@@ -121,7 +125,7 @@ export function useScan() {
 
   const reset = () => { clear(); };
 
-  return { platform, presetId, form, scored, stale, busy, error, escalating, toasts, load, edit, score, scanUrl, exportPdf, openCase, reset };
+  return { platform, presetId, form, scored, unread, stale, busy, error, escalating, toasts, load, edit, score, scanUrl, exportPdf, openCase, reset };
 }
 
 export type Scan = ReturnType<typeof useScan>;

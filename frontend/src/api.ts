@@ -1,5 +1,5 @@
 import axios from "axios";
-import type { AccountFeatures, AnalyzeResponse, BatchResult, SessionStatus, Case, CaseSummary, CaseReport, CaseCreate, CaseStatus } from "./types";
+import type { AccountFeatures, AnalyzeResponse, UrlScan, BatchResult, SessionStatus, Case, CaseSummary, CaseReport, CaseCreate, CaseStatus } from "./types";
 
 const API_BASE = import.meta.env.VITE_API_BASE ?? (import.meta.env.DEV ? "http://localhost:8000" : "");
 
@@ -40,8 +40,8 @@ export async function analyzeAccount(
   return res.data;
 }
 
-export async function analyzeUrl(url: string): Promise<AnalyzeResponse> {
-  const res = await api.post<AnalyzeResponse>("/analyze/url", { url });
+export async function analyzeUrl(url: string): Promise<UrlScan> {
+  const res = await api.post<UrlScan>("/analyze/url", { url });
   return res.data;
 }
 

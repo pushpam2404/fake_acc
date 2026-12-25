@@ -7,7 +7,7 @@ import { Verdict } from './Verdict';
 import './scan.css';
 
 export function ScanView({ scan, health }: { scan: Scan; health: Health }) {
-  const current = scan.scored && !scan.stale && scan.scored.link !== 'unread' ? scan.scored : null;
+  const current = scan.scored && !scan.stale ? scan.scored : null;
   const result = current?.result;
   return (
     <div className="scan">

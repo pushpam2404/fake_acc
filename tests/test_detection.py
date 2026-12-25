@@ -4,7 +4,7 @@ from fastapi.testclient import TestClient
 
 from backend import main
 from backend.content_analyser import analyze_multimodal_content
-from backend.facebook_scraper import read_visible_counts
+from backend.facebook_scraper import read_meta_tags as read_facebook_tags, read_visible_counts
 from backend.instagram_scraper import read_meta_tags
 from backend.scoring import add_content_risk
 from backend.scraper_base import blank_profile, parse_count
@@ -84,6 +84,11 @@ def test_instagram_meta_tags():
 
 
 def test_facebook_header_and_counts():
+    page = '<meta property="og:title" content="NASA"><meta property="og:description" ' \
+           'content="NASA. 28,726,512 followers &#xb7; 74,415 talking about this. Explore the universe.">'
+    tags = read_facebook_tags(page)
+    assert tags["followers"] == 28_726_512 and tags["bio"] == "Explore the universe."
+    assert read_facebook_tags("")["followers"] is None
     assert read_visible_counts("Log in\nNASA\n28M followers • 52 following\nMore") == {"followers": 28_000_000, "following": 52}
     assert read_visible_counts("Log in") == {}
     assert [parse_count(t) for t in ("1.2K", "1,116", "0", "many")] == [1200, 1116, 0, None]

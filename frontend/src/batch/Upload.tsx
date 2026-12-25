@@ -27,7 +27,7 @@ export function Upload({ onFile }: { onFile: (file: File) => void }) {
         >
           <FileUp size={32} aria-hidden="true" />
           <strong>Drop a list of accounts to score it</strong>
-          <span className="muted">A CSV with <code>followers</code>, <code>following</code> and <code>post_count</code> columns</span>
+          <span className="muted">A CSV with <code>followers</code> and <code>following</code> columns</span>
           <span className="btn btn-primary">Choose a CSV file</span>
           <input
             type="file"
@@ -53,17 +53,17 @@ export function Upload({ onFile }: { onFile: (file: File) => void }) {
           <summary>Columns it can use</summary>
           <dl className="batch-needs">
             <dt>Needed</dt>
-            <dd><code>followers</code> <code>following</code> <code>post_count</code></dd>
+            <dd><code>followers</code> <code>following</code></dd>
             <dt>Names the row</dt>
             <dd><code>username</code> or <code>account_id</code></dd>
             <dt>Helps on X</dt>
-            <dd><code>verified</code> <code>account_age_days</code> <code>description_length</code></dd>
+            <dd><code>post_count</code> <code>verified</code> <code>account_age_days</code> <code>description_length</code></dd>
             <dt>Instagram, Facebook</dt>
-            <dd><code>has_profile_pic</code> <code>bio_length</code></dd>
+            <dd><code>post_count</code> <code>has_profile_pic</code> <code>bio_length</code></dd>
           </dl>
           <p className="muted">
             A file with <code>has_profile_pic</code> or <code>bio_length</code> is scored by the Instagram and Facebook
-            model, every row of it. Any other file goes to the X model. What you leave out is worked out or counted as 0.
+            model, every row of it. Any other file goes to the X model. What you leave out counts as unknown, not as 0.
           </p>
         </details>
       </div>

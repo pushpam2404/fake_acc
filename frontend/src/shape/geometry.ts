@@ -34,7 +34,7 @@ function axisValue(axis: Axis, f: AccountFeatures): number | null {
       return logScale(f.following, 2000);
     }
     case 'posts': {
-      return logScale(f.post_count, 2000);
+      return typeof f.post_count === 'number' ? logScale(f.post_count, 2000) : null;
     }
     case 'age': {
       // Capped like photo and handle, so an old account doesn't become the one spike on an even shape.

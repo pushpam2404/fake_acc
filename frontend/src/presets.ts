@@ -16,7 +16,6 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
       verified: 0,
       description_length: 0,
       account_age_days: 2,
-      has_url: 1,
     },
   },
   {
@@ -33,7 +32,6 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
       verified: 1,
       description_length: 65,
       account_age_days: 1200,
-      has_url: 1,
     },
   },
   {
@@ -50,7 +48,6 @@ export const PRESET_ACCOUNTS: Array<PresetAccount> = [
       verified: 0,
       description_length: 14,
       account_age_days: 60,
-      has_url: 1,
     },
   },
 

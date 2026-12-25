@@ -1,24 +1,19 @@
 export interface AccountFeatures {
   followers: number;
   following: number;
-  post_count: number;
+  /** Everything from here on may be left out. The model treats that as unknown, not as 0. */
+  post_count?: number;
   verified?: number;
   description_length?: number;
   account_age_days?: number;
-  follower_following_ratio?: number;
-  reputation_score?: number;
-  username_length?: number;
-  digits_in_username?: number;
-  digit_ratio_username?: number;
-  has_url?: number;
-  posts_per_day?: number;
   has_profile_pic?: number;
   bio_length?: number;
   username?: string;
   platform?: "auto" | "twitter" | "meta";
-  /** Sent back by a link scan whose page reader failed. */
-  scrape_success?: boolean;
 }
+
+/** What a link scan read off the page. null means the page didn't show it. */
+export type ReadFeatures = { [K in keyof AccountFeatures]: AccountFeatures[K] | null };
 
 export interface PostMediaItem {
   id: string;
@@ -58,7 +53,6 @@ export interface AnalyzeResponse {
   reasons: Array<string>;
   username?: string;
   display_name?: string;
-  raw_features?: AccountFeatures;
   content_analysis?: ContentAnalysis;
   posts?: Array<PostMediaItem>;
   avatar_url?: string;
@@ -66,6 +60,14 @@ export interface AnalyzeResponse {
   external_url?: string;
   multimodal_risk_score?: number;
 }
+
+interface ScannedPage {
+  username: string;
+  raw_features: ReadFeatures;
+}
+
+/** A link scan. Without both followers and following there is no verdict, only what was read. */
+export type UrlScan = ScannedPage & (AnalyzeResponse | { platform: "twitter" | "meta"; classification: null });
 
 export interface PresetAccount {
   id: string;

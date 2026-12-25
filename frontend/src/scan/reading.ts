@@ -4,10 +4,9 @@ import type { Scan } from './useScan';
 
 /** What can honestly be drawn for the current inputs: the shape, and a verdict only if it is about them. */
 export function readScan(scan: Scan, picked: number | null = null) {
-  const current = scan.scored && !scan.stale ? scan.scored : null;
-  // A link scan that read nothing has no verdict, no reasons and no shape of its own.
-  const live = current?.link === 'unread' ? null : current;
-  const unread = current !== null && live === null;
+  const live = scan.scored && !scan.stale ? scan.scored : null;
+  // A link that didn't show enough has no verdict, no reasons and no shape of its own.
+  const unread = scan.unread !== null && !scan.stale;
   const platform = live?.platform ?? scan.platform;
   const features = live?.features ?? scan.form;
   const axes = AXES[platform];

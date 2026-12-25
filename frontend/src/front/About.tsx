@@ -27,8 +27,8 @@ export function About() {
         <h2>The shape is not the verdict</h2>
         <div>
           <p>The shape only draws the numbers you give it. A separate machine-learning model scores them, one model for X and one for Instagram and Facebook, and explains itself in plain sentences. Each sentence presses on the part of the shape it is about.</p>
-          <p>On accounts held back for testing, the X model was right 89.8% of the time and the Instagram and Facebook model 96.7%. It does get accounts wrong, so treat a verdict as a reason to look closer.</p>
-          <p>Reading a profile from its link often fails, especially on X. When it does, the tool says so and asks you for the numbers.</p>
+          <p>Tested on collections of accounts it had never seen, the X model was right between 67% and 81% of the time, and the Instagram and Facebook model between 71% and 82%. It does get accounts wrong, so treat a verdict as a reason to look closer.</p>
+          <p>Public Instagram and Facebook pages can usually be read from their link. X hides profiles from visitors who aren’t logged in. When a page doesn’t show enough, the tool says so and asks you for the numbers instead of guessing.</p>
         </div>
       </section>
 

@@ -23,19 +23,19 @@ function toForm() {
 }
 
 function useBringToAnswer(ref: RefObject<HTMLDivElement | null>, scan: Scan) {
-  const { busy, scored } = scan;
+  const { busy, scored, unread } = scan;
   useEffect(() => {
     if (busy && stacked()) { ref.current?.scrollIntoView({ block: 'start', behavior: behavior() }); }
   }, [busy, ref]);
   useEffect(() => {
-    if (busy || !scored || !stacked()) { return; }
+    if (busy || !(scored || unread) || !stacked()) { return; }
     ref.current?.scrollIntoView({ block: 'start', behavior: behavior() });
     ref.current?.querySelector('h1')?.focus({ preventScroll: true });
-  }, [busy, scored, ref]);
+  }, [busy, scored, unread, ref]);
 }
 
 function Headline({ scan, health }: { scan: Scan; health: Health }) {
-  const { scored, stale, busy } = scan;
+  const { scored, unread, stale, busy } = scan;
   if (busy) {
     return (
       <div>
@@ -44,7 +44,15 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       </div>
     );
   }
-  if (!scored || (stale && scored.link === 'unread')) {
+  if (unread && !stale) {
+    return (
+      <div>
+        <h1 tabIndex={-1}>Not enough to score</h1>
+        <p>The page for <span className="handle">@{unread}</span> didn’t show both followers and following. X only shows profiles to people who are logged in. Fill in the empty fields, then score.</p>
+      </div>
+    );
+  }
+  if (!scored) {
     return (
       <div>
         <h1>No verdict yet</h1>
@@ -60,16 +68,8 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       </div>
     );
   }
-  const { result, platform, link } = scored;
+  const { result, platform, fromLink } = scored;
   const { label, Icon } = VERDICTS[result.classification];
-  if (link === 'unread') {
-    return (
-      <div>
-        <h1 tabIndex={-1}>Profile not read</h1>
-        <p>We couldn’t read <span className="handle">@{result.username}</span>. Type its followers, following and posts, then score.</p>
-      </div>
-    );
-  }
   return (
     <div className="verdict">
       <h1 tabIndex={-1}><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
@@ -81,13 +81,7 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
           ? 'It combines the account numbers with the posts, bio and links.'
           : `The ${PLATFORM_NAMES[platform]} model is ${Math.round(result.confidence * 100)}% confident.`}
       </p>
-      {link === 'read' && (
-        <p>
-          {platform === 'twitter'
-            ? 'Numbers were read from the page. Account age isn’t, and posts counts only what was visible, so check the fields.'
-            : 'Numbers were read from the public page. Check them in the fields.'}
-        </p>
-      )}
+      {fromLink && <p>The numbers were read from the public page. Fields it didn’t show are left empty and don’t count against the account.</p>}
     </div>
   );
 }

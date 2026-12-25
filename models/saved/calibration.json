@@ -1,42 +1,42 @@
 {
   "twitter": {
-    "slope": 0.510424529618591,
-    "intercept": -0.3093645292678916,
+    "slope": 0.5037963401808879,
+    "intercept": -0.2976306071324666,
     "random_split": {
       "accounts": 8944,
-      "auc": 0.905,
-      "accuracy": 0.854,
-      "called_fake": 0.154,
-      "right_when_fake": 0.951,
-      "called_real": 0.504,
-      "right_when_real": 0.93
+      "auc": 0.904,
+      "accuracy": 0.855,
+      "called_fake": 0.153,
+      "right_when_fake": 0.95,
+      "called_real": 0.494,
+      "right_when_real": 0.931
     },
     "unseen_source": {
       "cresci2017": {
         "accounts": 4465,
-        "auc": 0.799,
-        "accuracy": 0.853,
-        "called_fake": 0.06,
-        "right_when_fake": 0.865,
-        "called_real": 0.121,
-        "right_when_real": 0.863
+        "auc": 0.801,
+        "accuracy": 0.85,
+        "called_fake": 0.058,
+        "right_when_fake": 0.849,
+        "called_real": 0.089,
+        "right_when_real": 0.889
       },
       "genuinefake": {
         "accounts": 2818,
-        "auc": 0.989,
-        "accuracy": 0.936,
+        "auc": 0.99,
+        "accuracy": 0.933,
         "called_fake": 0.0,
         "right_when_fake": null,
-        "called_real": 0.118,
+        "called_real": 0.108,
         "right_when_real": 1.0
       },
       "humanbots": {
         "accounts": 37434,
-        "auc": 0.728,
-        "accuracy": 0.678,
+        "auc": 0.735,
+        "accuracy": 0.677,
         "called_fake": 0.044,
-        "right_when_fake": 0.538,
-        "called_real": 0.887,
+        "right_when_fake": 0.526,
+        "called_real": 0.89,
         "right_when_real": 0.706
       }
     }

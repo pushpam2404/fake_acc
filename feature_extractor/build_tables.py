@@ -28,6 +28,11 @@ TWITTER_SOURCES = [
 ]
 
 
+# genuinefake doesn't say when each account was read, so both of its files share one date: just
+# after the newest account in either. Never a date worked out per file, which would differ by label.
+GENUINEFAKE_READ = "2013-05-01"
+
+
 def _number(column: pd.Series) -> pd.Series:
     return pd.to_numeric(column, errors="coerce")
 
@@ -41,8 +46,11 @@ def _twitter(source: str, path: str, label: int | None) -> pd.DataFrame:
     if "account_age_days" in raw:
         age = _number(raw["account_age_days"])
     else:
-        created = pd.to_datetime(raw["created_at"], format="mixed", errors="coerce", utc=True)
-        age = (created.max() - created).dt.days
+        # Age on the day the counts were read, as when the app scores a live profile. cresci2017
+        # records that day for every account (2014 for spam, 2015 for genuine).
+        date = lambda c: pd.to_datetime(raw[c], format="mixed", errors="coerce", utc=True)
+        read_on = date("crawled_at") if "crawled_at" in raw else pd.Timestamp(GENUINEFAKE_READ, tz="UTC")
+        age = (read_on - date("created_at")).dt.days
     return pd.DataFrame({
         "source": source,
         "username": raw["screen_name"],

@@ -9,7 +9,7 @@ import './form.css';
 export interface Press { axis: number; rank: number }
 
 /** Spring the outline toward its target, writing straight to the path so React doesn't re-render per frame. */
-function useMembrane(target: Array<number>) {
+export function useMembrane(target: Array<number>) {
   const ref = useRef<SVGPathElement>(null);
   const [initial] = useState(() => toPath(target));
   const state = useRef({ at: target, speed: target.map(() => 0) });

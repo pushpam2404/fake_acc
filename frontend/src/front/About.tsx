@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 import { navigate } from '../ui/route';
+import { Lineup } from './Lineup';
 import { Overlap } from './Overlap';
 
 const TOOL = [
@@ -17,11 +18,7 @@ function follow(e: MouseEvent<HTMLAnchorElement>, to: string) {
 export function About() {
   return (
     <>
-      <section className="about compare">
-        <h2>Even numbers make a round shape. Lopsided ones make spikes.</h2>
-        <p className="meet-lede">Where the black shape leaves the dashed line, the account is out of proportion.</p>
-        <Overlap />
-      </section>
+      <Overlap />
 
       <section className="about honest">
         <h2>The shape is not the verdict</h2>
@@ -31,6 +28,8 @@ export function About() {
           <p>Public Instagram and Facebook pages can usually be read from their link. X hides profiles from visitors who aren’t logged in. When a page doesn’t show enough, the tool says so and asks you for the numbers instead of guessing.</p>
         </div>
       </section>
+
+      <Lineup />
 
       <section className="about uses">
         <h2>What you can do</h2>

@@ -11,7 +11,9 @@ import { navigate } from '../ui/route';
 import type { Health } from '../ui/useHealth';
 import { VERDICTS } from '../ui/verdict';
 import { About } from './About';
+import { Ghost } from './Ghost';
 import { Handles } from './Handles';
+import { Headline } from './Headline';
 import './front.css';
 
 const SAMPLES = [
@@ -76,13 +78,9 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
       <main>
         <section className="hero" data-verdict={verdict} data-busy={scan.busy !== null}>
           <div className="flood" aria-hidden="true" />
+          <Ghost radii={shown} />
           <div className="hero-words">
-            {verdict ? <Result scan={scan} marked={pointed.length > 0} /> : (
-              <>
-                <h1>A fake account has the wrong shape</h1>
-                <p>This shape is one account’s numbers. Round means balanced, spikes mean lopsided. Drag a point to try.</p>
-              </>
-            )}
+            {verdict ? <Result scan={scan} marked={pointed.length > 0} /> : <Headline radii={shown} />}
           </div>
 
           <div className="hero-form">
@@ -92,6 +90,7 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
           </div>
 
           <div className="hero-act">
+            {!verdict && <p className="hero-lede">This shape is one account’s numbers. Round means balanced, spikes mean lopsided. Drag a point to try.</p>}
             <div className="front-samples" role="group" aria-label="Made-up demo accounts">
               {SAMPLES.map(([id, name]) => {
                 const preset = PRESET_ACCOUNTS.find((p) => p.id === id);

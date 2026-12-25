@@ -13,6 +13,7 @@ type Filter = 'ALL' | keyof typeof VERDICTS | 'FAILED';
 
 const FILTERS: ReadonlyArray<Filter> = ['ALL', 'FAKE', 'SUSPICIOUS', 'REAL', 'FAILED'];
 const matches = (a: Account, f: Filter) => f === 'ALL' || (f === 'FAILED' ? Boolean(a.error) : a.score?.classification === f);
+const risk = (a: Account) => a.score?.risk_score ?? -1;
 const label = (f: Filter) => (f === 'ALL' ? 'All' : f === 'FAILED' ? 'Not scored' : VERDICTS[f].label);
 
 const WIDE = '(min-width: 961px)';
@@ -39,8 +40,12 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
   const flagged = count('FAKE') + count('SUSPICIOUS');
   const visible = accounts.filter((a) => matches(a, filter));
   // Side by side there is always room for one account, so start on the riskiest one showing.
-  const riskiest = visible.length > 0 ? visible.reduce((top, a) => ((a.score?.risk_score ?? -1) > (top.score?.risk_score ?? -1) ? a : top)) : undefined;
-  const chosen = visible.find((a) => a.id === picked);
+  const riskiest = visible.length > 0 ? visible.reduce((top, a) => (risk(a) > risk(top) ? a : top)) : undefined;
+  // The shapes never hide anyone: the ones asked for go first and large. "All" asks for the ones needing a look.
+  const odd = (a: Account) => (filter === 'ALL' ? Boolean(a.score && a.score.classification !== 'REAL') : matches(a, filter));
+  const field = [...accounts].sort((a, b) => Number(odd(b)) - Number(odd(a)) || risk(b) - risk(a));
+  const led = accounts.filter(odd).length;
+  const chosen = (view === 'field' ? accounts : visible).find((a) => a.id === picked);
   const shown = chosen ?? (wide ? riskiest : undefined);
   const run = (a: Account) => { void openCase(a); };
   const detail = shown && <Detail account={shown} opened={opened.has(shown.id)} opening={opening.has(shown.id)} onOpenCase={run} onCases={onCases} />;
@@ -87,9 +92,15 @@ export function Results({ batch, onCases }: { batch: Batch; onCases: () => void 
         </div>
       </div>
 
+      {view === 'field' && led > 0 && led < accounts.length && (
+        <p role="status" className="batch-note">
+          {filter === 'ALL' ? `The ${led} that ${led === 1 ? 'needs' : 'need'} a look` : `The ${led} ${label(filter).toLowerCase()}`} {led === 1 ? 'is' : 'are'} first and large. The other {accounts.length - led} {accounts.length - led === 1 ? 'is' : 'are'} small.
+        </p>
+      )}
+
       <div className="batch-split">
-        {visible.length === 0 ? <p className="batch-note">No rows with this verdict.</p>
-          : view === 'field' ? <Field accounts={visible} selected={shown?.id} busy={false} onPick={pick} />
+        {view === 'field' ? <Field accounts={field} big={led || field.length} selected={shown?.id} busy={false} onPick={pick} />
+          : visible.length === 0 ? <p className="batch-note">No rows with this verdict.</p>
             : <BatchTable accounts={visible} selected={shown?.id} opened={opened} opening={opening} onPick={pick} onOpenCase={run} />}
         {wide && detail && <aside className="batch-side" aria-label="Selected account">{detail}</aside>}
       </div>

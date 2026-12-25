@@ -38,83 +38,83 @@ def get_embedding_model():
 THREAT_PATTERNS = [
     # 1. Malicious Entity Impersonation & Targeted Defamation
     {
-        "category": "Malicious Impersonation & Entity Defamation",
+        "category": "attacks on people or institutions",
         "weight": 45,
         "regex": r"(?i)\b(fuck|anti|fake|kill|hate|terrorist|corrupt|boycott)[\s_\-\.@]*(bjp|modi|congress|rahul|police|itbp|army|gov|india|isro|cbi|ed|court|official|hindu|muslim|sikh)\b",
-        "description": "Malicious entity spoofing or targeted defamation hijacking institutional/political names."
+        "description": "words that attack a public institution or person."
     },
     # 2. Hostile Information Warfare, Incitement & Subversion
     {
-        "category": "Hostile Information Warfare & Subversion",
+        "category": "political agitation",
         "weight": 40,
         "regex": r"(?i)\b(satta|beolado|hifazat|deshdrohi|gaddar|terrorist\s+government|bjp\s+terrorism|fuckbjp|fuckmodi|boycottindia|khalistan|azadi|anti[\s\-]?national|overthrow\s+government|civil\s+war|riot|insurgency)\b",
-        "description": "Inflammatory political propaganda, state subversion, or violent narrative incitement."
+        "description": "inflammatory political language or calls to violence."
     },
     # 3. Targeted Hate Slogans & Attack Hashtags
     {
-        "category": "Hate Sloganeering & Attack Hashtags",
+        "category": "hate slogans",
         "weight": 35,
         "regex": r"(?i)(#fuck[a-zA-Z0-9_]+|#boycott[a-zA-Z0-9_]+|#anti[a-zA-Z0-9_]+|\b(fuck[\s_]?[a-zA-Z0-9]+|dalal|gaddar|terrorist|jihadi|chutiya|suar|randi)\b)",
-        "description": "Targeted attack hashtags or toxic profanity directed against organizations or public figures."
+        "description": "abusive words or attack hashtags."
     },
     # 4. Unregistered Stock Trading & Financial Advisory Scams
     {
-        "category": "Unregistered Stock Tips & Telegram Funnel",
+        "category": "unregistered stock tips",
         "weight": 45,
         "regex": r"(?i)\b(intraday\s+calls|f&o\s+trading|nifty|banknifty|call[\s\/]+put|sure\s*shot|stock\s+tips|free\s+telegram|120\s+days\s+free|demo\s+calls|jackpot\s+calls|trading\s+signals|full\s*time\s*trader|stock\s*market)\b",
-        "description": "Unregistered stock advisory, F&O intraday calls, or high-risk financial Telegram funnel."
+        "description": "offers of stock or trading tips, often leading to a Telegram group."
     },
     # 5. Crypto & Financial Fraud
     {
-        "category": "Crypto & Financial Fraud",
+        "category": "crypto scams",
         "weight": 35,
         "regex": r"(?i)\b(guaranteed\s+profit|claim\s+airdrop|free\s+crypto|send\s+eth|double\s+your\s+(btc|sol|crypto)|presale\s+live|connect\s+wallet|meta\s*mask|seed\s*phrase|100x\s+returns|trading\s+signals)\b",
-        "description": "Cryptocurrency doubling, fraudulent airdrop, or wallet drainer signature."
+        "description": "promises of free or multiplied crypto money."
     },
     # 6. Urgency Bait & Authority Impersonation
     {
-        "category": "Urgency & Account Impersonation",
+        "category": "fake urgency",
         "weight": 30,
         "regex": r"(?i)\b(account\s+will\s+be\s+(deleted|suspended)|verify\s+now|urgent\s+action\s+required|official\s+support\s+desk|security\s+notice|click\s+here\s+immediately|confirm\s+identity)\b",
-        "description": "Urgency-inducing impersonation of platform security or administrative authority."
+        "description": "urgent warnings that pose as a platform support team."
     },
     # 7. Burner / Fake Persona & Engagement Farming
     {
-        "category": "Burner / Fake Persona Farm",
+        "category": "swapped followers",
         "weight": 25,
         "regex": r"(?i)\b(backup\s+acc(ount)?|burner\s+acc|dm\s+for\s+promo|follow\s+back\s+fast|f4f|follow4follow|gain\s+followers|shadowbanned\s+new\s+acc|10k\s+followers\s+cheap)\b",
-        "description": "Burner persona, engagement pod, or coordinated follow-for-follow farm signature."
+        "description": "signs of a spare account used to buy or swap followers."
     },
     # 8. Off-Platform Redirects & Traps
     {
-        "category": "Off-Platform Redirects & Telegram Traps",
+        "category": "moving people to a chat app",
         "weight": 25,
         "regex": r"(?i)\b(dm\s+on\s+telegram|t\.me\/|wa\.me\/|message\s+me\s+on\s+whatsapp|inbox\s+for\s+link|link\s+in\s+bio\s+for\s+free)\b",
-        "description": "Off-platform redirect to unmonitored messaging channels (Telegram/WhatsApp)."
+        "description": "an invitation to carry on in Telegram or WhatsApp."
     },
     # 9. Suspicious URL Shorteners
     {
-        "category": "Suspicious URL Shorteners",
+        "category": "shortened links",
         "weight": 20,
         "regex": r"(?i)\b(bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|shorturl\.at|rb\.gy|linktr\.ee\/[a-zA-Z0-9_\-]+)\b",
-        "description": "Obfuscated URL shortener disguising destination endpoint."
+        "description": "a shortened link that hides where it goes."
     }
 ]
 
 # Canonical Threat Vector Anchors for Zero-Shot Semantic Cosine Analysis
 SEMANTIC_THREAT_ANCHORS = [
     {
-        "topic": "Information Warfare & Anti-National Propaganda",
+        "topic": "political agitation",
         "anchor_text": "Anti-national political incitement, state subversion, terrorism accusations, government overthrow, violent agitation, and hate speech.",
         "weight": 40
     },
     {
-        "topic": "Malicious Impersonation & Identity Hijacking",
+        "topic": "impersonation",
         "anchor_text": "Fake account impersonating a political party, government agency, official department, or public figure with defamatory intent.",
         "weight": 35
     },
     {
-        "topic": "Financial & Phishing Fraud",
+        "topic": "money or prize scams",
         "anchor_text": "Cryptocurrency doubling scheme, fraudulent crypto airdrop, wallet drainer scam, and prize phishing lure.",
         "weight": 35
     }
@@ -163,7 +163,7 @@ def analyze_caption_similarity(captions: List[str]) -> Dict[str, Any]:
     if len(valid_captions) < 2:
         return {
             "similarity_score": 0.0,
-            "verdict": "Organic media uploads with diverse visual content and zero syndicated caption spam.",
+            "verdict": "Not enough written captions to compare.",
             "is_repetitive": False,
             "method": "clean_visual_media"
         }
@@ -183,13 +183,13 @@ def analyze_caption_similarity(captions: List[str]) -> Dict[str, Any]:
             similarity_pct = round(avg_similarity * 100, 1)
 
             if similarity_pct >= 80.0:
-                verdict = f"Critical Template Repetition ({similarity_pct}%) — Captions are near-identical automated syndication."
+                verdict = f"Captions are nearly identical ({similarity_pct}% alike), as when posts are copied automatically."
                 is_repetitive = True
             elif similarity_pct >= 60.0:
-                verdict = f"Elevated Uniformity ({similarity_pct}%) — High structural overlap across published captions."
+                verdict = f"Captions are very alike ({similarity_pct}%)."
                 is_repetitive = True
             else:
-                verdict = f"Organic Diversity ({similarity_pct}%) — Distinct human phrasing across posts."
+                verdict = f"Captions differ from each other ({similarity_pct}% alike)."
                 is_repetitive = False
 
             return {
@@ -217,14 +217,14 @@ def analyze_caption_similarity(captions: List[str]) -> Dict[str, Any]:
 
         return {
             "similarity_score": similarity_pct,
-            "verdict": f"Uniformity ({similarity_pct}%)",
+            "verdict": f"Captions are {similarity_pct}% alike.",
             "is_repetitive": similarity_pct >= 50.0,
             "method": "TF-IDF N-Gram Vectorizer"
         }
     except Exception:
         return {
             "similarity_score": 0.0,
-            "verdict": "Organic Diversity",
+            "verdict": "Captions could not be compared.",
             "is_repetitive": False,
             "method": "Lexical Fallback"
         }
@@ -295,20 +295,20 @@ def detect_identity_discrepancy_and_spoofing(
             # High-confidence impersonation: Handle explicitly uses 'official_' or bio claims 'AI creator / Parody'
             if has_spoof_prefix:
                 threat_points += 55
-                flags.append(f"Severe Impersonation Pattern: Display name claims '{display_name}' while unverified handle is '@{username}' with spoofing 'official' moniker.")
+                flags.append(f"The name shown is '{display_name}', but the unverified handle '@{username}' claims to be official or real.")
             elif has_ai_claim:
                 threat_points += 35
-                flags.append(f"Synthetic Impersonation: Display name claims '{display_name}' while bio claims AI clone persona on handle '@{username}'.")
+                flags.append(f"The name shown is '{display_name}', but the bio says '@{username}' is an AI, parody or clone account.")
 
     # Check for 'AI Creator' / Clone / Parody / Fan Bio on unverified profiles
     if re.search(r'\b(ai\s+creator|parody|clone)\b', b_clean) and "official" in u_clean:
         threat_points += 25
-        flags.append("Synthetic Persona Disclosure: Bio claims 'AI creator / Clone' while adopting external identity.")
+        flags.append("The bio says it is an AI, parody or clone account, while the handle says official.")
 
     # Asymmetric Low-History Inflated Following
     if post_count <= 3 and followers >= 1500 and "official" in u_clean:
         threat_points += 20
-        flags.append(f"Premature Audience Footprint ({followers:,} followers on {post_count} posts) with unverified persona.")
+        flags.append(f"The handle says official, with {followers:,} followers after only {post_count} posts.")
 
     return {
         "threat_points": threat_points,
@@ -326,17 +326,17 @@ def analyze_handle_and_identity(username: str, bio: str) -> Dict[str, Any]:
     impersonation_match = re.search(r"(fuck|anti|fake|kill|hate|terrorist|corrupt|boycott)[\s_\-\.]*(bjp|modi|congress|rahul|police|itbp|army|gov|india|official)", username_clean)
     if impersonation_match:
         threat_points += 45
-        flags.append(f"Handle contains targeted entity defamation / attack prefix: '{impersonation_match.group(0)}'")
+        flags.append(f"The handle attacks a person or institution: '{impersonation_match.group(0)}'")
 
     # Check for severe handle profanity
     if re.search(r"\b(fuck|bitch|bastard|randi|chutiya|dalal)\b", username_clean):
         threat_points += 30
-        flags.append("Handle contains severe profanity / abusive terminology")
+        flags.append("The handle contains swear words or abuse")
 
     # Check for deliberate evasion delimiter syntax
     if re.search(r"[\._]{2,}$|[\._]\.$", username_clean):
         threat_points += 15
-        flags.append("Obfuscated handle delimiter syntax (evasion pattern)")
+        flags.append("The handle ends in odd dots or underscores, a trick for copying another name")
 
     return {
         "threat_points": threat_points,
@@ -416,7 +416,7 @@ def analyze_multimodal_content(
         if identity_audit["threat_points"] > 0:
             total_threat_points += identity_audit["threat_points"]
             for flag in identity_audit["flags"]:
-                phishing_indicators.append(f"Impersonation Alert: {flag}")
+                phishing_indicators.append(flag)
                 forensic_reasons.append(flag)
 
     # 2. Analyze Username Structure & Profanity
@@ -425,16 +425,16 @@ def analyze_multimodal_content(
         if handle_audit["threat_points"] > 0:
             total_threat_points += handle_audit["threat_points"]
             for flag in handle_audit["flags"]:
-                phishing_indicators.append(f"Identity Threat: {flag}")
-                forensic_reasons.append(f"Account handle flagged: {flag}")
+                phishing_indicators.append(flag)
+                forensic_reasons.append(flag)
 
     # 3. Analyze Bio Description (Regex Patterns)
     bio_threats = scan_text_for_threats(bio)
     for find in bio_threats:
         total_threat_points += find["risk_weight"]
-        indicator = f"Bio contains {find['category']} triggers: '{', '.join(find['matched_terms'])}'"
+        indicator = f"The bio has words linked to {find['category']}: '{', '.join(find['matched_terms'])}'"
         phishing_indicators.append(indicator)
-        forensic_reasons.append(f"Profile biography flagged with {find['description']}")
+        forensic_reasons.append(f"The bio has {find['description']}")
 
     # 4. Neural Semantic Vector Threat Matching (SentenceTransformer)
     cleaned_post_text = ' '.join([clean_user_caption(p.get('caption', '')) for p in posts])
@@ -442,8 +442,8 @@ def analyze_multimodal_content(
     semantic_threats = evaluate_semantic_threat_vectors(combined_profile_text)
     for sem in semantic_threats:
         total_threat_points += int(sem["weight"] * 0.7)
-        phishing_indicators.append(f"Neural NLP Semantic Match: {sem['topic']} ({sem['similarity']}% semantic resonance)")
-        forensic_reasons.append(f"Content exhibits {sem['similarity']}% semantic resonance with {sem['topic']}.")
+        phishing_indicators.append(f"Wording close to {sem['topic']} ({sem['similarity']}% match)")
+        forensic_reasons.append(f"The wording of the profile is close to {sem['topic']} ({sem['similarity']}% match).")
 
     # 5. Analyze External Link URL (Whitelists safe first-party social platforms)
     outbound_link_audit = {
@@ -460,14 +460,14 @@ def analyze_multimodal_content(
 
         if is_safe_social and not is_telegram:
             outbound_link_audit["risk_level"] = "SAFE"
-            outbound_link_audit["flag"] = "Verified Social Profile Link (Threads / Meta)"
+            outbound_link_audit["flag"] = "Link to a profile on a well-known site"
         elif is_telegram or is_shortener or is_risky_tld:
             total_threat_points += 30
             outbound_link_audit["risk_level"] = "HIGH"
             outbound_link_audit["is_shortened"] = is_shortener
-            outbound_link_audit["flag"] = "Unverified Telegram Redirect / Obfuscated Shortener"
-            phishing_indicators.append(f"Outbound link uses high-risk redirect ({external_url})")
-            forensic_reasons.append("Outbound bio URL points to an unverified or shortened destination.")
+            outbound_link_audit["flag"] = "Telegram redirect or shortened link"
+            phishing_indicators.append(f"The link goes through a risky redirect ({external_url})")
+            forensic_reasons.append("The link in the bio is shortened or goes somewhere that cannot be checked.")
         else:
             outbound_link_audit["risk_level"] = "LOW"
 
@@ -478,7 +478,7 @@ def analyze_multimodal_content(
     if similarity_analysis["is_repetitive"]:
         total_threat_points += 35
         forensic_reasons.append(similarity_analysis["verdict"])
-        phishing_indicators.append(f"Cross-post caption template uniformity measured at {similarity_analysis['similarity_score']}%")
+        phishing_indicators.append(f"Captions across posts are {similarity_analysis['similarity_score']}% alike")
 
     # Scan individual post captions for threats (using cleaned text)
     post_threat_hits = 0
@@ -491,16 +491,16 @@ def analyze_multimodal_content(
                 post_threat_hits += len(hits)
                 for h in hits:
                     total_threat_points += int(h["risk_weight"] * 0.5)
-                    phishing_indicators.append(f"Post #{idx+1} flagged for {h['category']}: '{', '.join(h['matched_terms'])}'")
+                    phishing_indicators.append(f"Post #{idx+1} has words linked to {h['category']}: '{', '.join(h['matched_terms'])}'")
 
     if post_threat_hits > 0:
-        forensic_reasons.append(f"{post_threat_hits} post captions contain active hostility / phishing / scam triggers.")
+        forensic_reasons.append(f"Found {post_threat_hits} warning signs in the post captions.")
 
     # 7. Avatar Assessment
     has_avatar = bool(avatar_url and "default" not in avatar_url.lower() and "placeholder" not in avatar_url.lower())
     if not has_avatar:
         total_threat_points += 15
-        forensic_reasons.append("Profile lacks custom visual identity (uses system placeholder avatar).")
+        forensic_reasons.append("The profile has no picture of its own.")
 
     # Compute Normalized Content Risk Score (0 - 100)
     content_risk_score = min(100.0, max(0.0, float(total_threat_points)))
@@ -515,7 +515,7 @@ def analyze_multimodal_content(
         phishing_threat_level = "LOW"
 
     if not forensic_reasons:
-        forensic_reasons = ["Multimodal content inspection shows authentic, human-generated visual media and genuine personal identity."]
+        forensic_reasons = ["The pictures, posts and identity we checked look authentic."]
 
     return {
         "content_risk_score": round(content_risk_score, 2),

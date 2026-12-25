@@ -202,7 +202,7 @@ def _fuse_content(result: dict, playwright_data: dict, features: dict) -> None:
     # Prepend content/threat forensic reasons if any threats detected
     for forensic in reversed(content_analysis.get("forensic_reasons", [])):
         if "authentic" not in forensic.lower() and forensic not in result["reasons"]:
-            result["reasons"].insert(0, f"Threat Forensics: {forensic}")
+            result["reasons"].insert(0, f"In the posts and bio: {forensic}")
 
 
 @app.post("/analyze/url")

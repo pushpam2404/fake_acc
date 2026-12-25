@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { captureSession, errMsg, getSessionStatus, importSession, revokeSession } from './api';
 import type { PlatformSessionInfo, SessionStatus } from './types';
-import { Check, KeyRound, Link, RefreshCw, Unlink } from 'lucide-react';
+import { Check, Link, RefreshCw, Unlink } from 'lucide-react';
 import './sessions/sessions.css';
 
 type Platform = 'twitter' | 'instagram' | 'facebook';

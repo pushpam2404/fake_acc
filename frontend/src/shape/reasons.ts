@@ -41,12 +41,13 @@ export function isRanked(modelReasons: ReadonlyArray<string>): boolean {
   return !modelReasons.some((r) => UNRANKED.test(r));
 }
 
-const THREAT_PREFIX = 'Threat Forensics: ';
+// Older stored cases still carry the first wording.
+const THREAT_PREFIX = /^(Threat Forensics|In the posts and bio): /;
 
 /** URL scans put content findings ahead of the model's ranked reasons; only the latter are "strongest first". */
 export function splitReasons(reasons: ReadonlyArray<string>) {
   return {
-    model: reasons.filter((r) => !r.startsWith(THREAT_PREFIX)),
-    content: reasons.flatMap((r) => (r.startsWith(THREAT_PREFIX) ? [r.slice(THREAT_PREFIX.length)] : [])),
+    model: reasons.filter((r) => !THREAT_PREFIX.test(r)),
+    content: reasons.flatMap((r) => (THREAT_PREFIX.test(r) ? [r.replace(THREAT_PREFIX, '')] : [])),
   };
 }

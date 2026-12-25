@@ -3,6 +3,7 @@ import { StatusBadge } from '../EscalationShared';
 import { FormMark } from '../shape/Form';
 import type { Case, CaseStatus } from '../types';
 import { VerdictTag } from '../ui/VerdictTag';
+import { SampleTag } from './SampleTag';
 import {
   ACTION_LABELS,
   NEXT_STATUS,
@@ -72,6 +73,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
                     }}
                   >
                     <span className="cases-account-name handle">@{c.handle}</span>
+                    <SampleTag handle={c.handle} score={c.risk_score} />
                     <span className="cases-account-meta">
                       {platformLabel(c.platform)}
                       {reviewer ? ` · ${reviewer}` : ' · Unassigned'}

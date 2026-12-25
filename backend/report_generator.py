@@ -62,7 +62,7 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
     # Render box header
     pdf.set_font("Helvetica", "B", 12)
     pdf.set_text_color(185, 28, 28) if prediction['classification'] == "FAKE" else pdf.set_text_color(180, 83, 9)
-    pdf.cell(190, 8, f"  TARGET PROFILE INVESTIGATION DETAILED PROFILE SUMMARY", border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(190, 8, "  ACCOUNT SUMMARY", border=1, fill=True, new_x="LMARGIN", new_y="NEXT")
     
     # Render box body
     pdf.set_font("Helvetica", "", 10)
@@ -77,10 +77,10 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
         body_content += f"  Display Name        : {display_name}\n"
     body_content += (
         f"  Source Platform     : {prediction['platform'].upper()}\n"
-        f"  Security Status     : {prediction['classification']} (Threat Level Matrix)\n"
-        f"  Unified Risk Score  : {prediction.get('multimodal_risk_score', prediction['risk_score'])}% (ML Tabular + NLP Fusion)\n"
-        f"  Tabular ML Score    : {features.get('tabular_score', prediction['risk_score'])}%\n"
-        f"  Detection Model     : Tuned XGBoost Decision Ensemble (SIH-1775-v1.0)"
+        f"  Verdict             : {prediction['classification']}\n"
+        f"  Risk Score          : {prediction.get('multimodal_risk_score', prediction['risk_score'])} out of 100\n"
+        f"  Score from numbers  : {features.get('tabular_score', prediction['risk_score'])} out of 100\n"
+        f"  Model               : XGBoost (SIH-1775-v1.0)"
     )
     pdf.multi_cell(190, 6, body_content, border=1, fill=True)
     pdf.ln(5)
@@ -88,7 +88,7 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
     # 3. DETECTED EVIDENCE & SHAP ATTRIBUTION (Plain-English Explanations)
     pdf.set_font("Helvetica", "B", 11)
     pdf.set_text_color(31, 41, 55)
-    pdf.cell(0, 6, "1. EVIDENCE & CLASSIFICATION REASONING (SHAP ATTRIBUTION)", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, "1. WHY THE ACCOUNT WAS SCORED THIS WAY", new_x="LMARGIN", new_y="NEXT")
     pdf.set_draw_color(209, 213, 219)
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(2)
@@ -104,7 +104,7 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
     # 4. PROFILE TELEMETRY DATA (TABLE OF FEATURES)
     pdf.set_font("Helvetica", "B", 11)
     pdf.set_text_color(31, 41, 55)
-    pdf.cell(0, 6, "2. PROFILE METADATA & TELEMETRY EXTRACTION", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 6, "2. ACCOUNT NUMBERS", new_x="LMARGIN", new_y="NEXT")
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(3)
 
@@ -112,9 +112,9 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
     pdf.set_fill_color(243, 244, 246)
     pdf.set_font("Helvetica", "B", 9)
     pdf.set_text_color(75, 85, 99)
-    pdf.cell(70, 7, "  Telemetry Parameter", border=1, fill=True)
-    pdf.cell(50, 7, "Extracted Value", border=1, fill=True, align="C")
-    pdf.cell(70, 7, "Standard Human Baseline Reference", border=1, fill=True, align="C", new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(70, 7, "  Measure", border=1, fill=True)
+    pdf.cell(50, 7, "This account", border=1, fill=True, align="C")
+    pdf.cell(70, 7, "Typical for real accounts", border=1, fill=True, align="C", new_x="LMARGIN", new_y="NEXT")
     
     # Table Rows
     pdf.set_font("Helvetica", "", 9)
@@ -149,29 +149,12 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
         
     pdf.ln(5)
     
-    # 5. CO-OCCURRENCE & INTEL NETWORK FOOTPRINT (FORENSIC NOTES)
-    pdf.set_font("Helvetica", "B", 11)
-    pdf.set_text_color(31, 41, 55)
-    pdf.cell(0, 6, "3. NETWORK CO-OCCURRENCE & CO-AUTHENTICITY METRICS", new_x="LMARGIN", new_y="NEXT")
-    pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-    pdf.ln(2)
-    
-    pdf.set_font("Helvetica", "", 9)
-    pdf.set_text_color(55, 65, 81)
-    network_notes = (
-        "Forensic Network Audit Note: This account has been checked against our active relational graph DB. "
-        "A high correlation score here indicates that multiple accounts share metadata footprints such as identical "
-        "profile birth creation hours, identical posting phase-frequency delays, and shared lexical repetition clusters."
-    )
-    pdf.multi_cell(190, 4.5, network_notes, border=0)
-    pdf.ln(3)
-
     # 6. MULTIMODAL CONTENT & PHISHING AUDIT (PLAYWRIGHT NLP & VISION)
     content_analysis = prediction.get("content_analysis")
     if content_analysis:
         pdf.set_font("Helvetica", "B", 11)
         pdf.set_text_color(31, 41, 55)
-        pdf.cell(0, 6, "4. MULTIMODAL CONTENT & PHISHING FORENSIC AUDIT (PLAYWRIGHT NLP)", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 6, "3. POSTS, BIO AND LINKS", new_x="LMARGIN", new_y="NEXT")
         pdf.line(10, pdf.get_y(), 200, pdf.get_y())
         pdf.ln(2)
 
@@ -182,7 +165,7 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
         sim_score = content_analysis.get("caption_similarity", {}).get("similarity_score", 0.0)
         posts_count = content_analysis.get("posts_analyzed", 0)
 
-        pdf.cell(0, 5, f"Content Threat Level: {phish_level}  |  Caption Uniformity: {sim_score}%  |  Posts Analyzed: {posts_count}", new_x="LMARGIN", new_y="NEXT")
+        pdf.cell(0, 5, f"Warning level: {phish_level}  |  Captions alike: {sim_score}%  |  Posts checked: {posts_count}", new_x="LMARGIN", new_y="NEXT")
         
         for reason in content_analysis.get("forensic_reasons", [])[:3]:
             pdf.cell(5, 5, "- ", border=0)

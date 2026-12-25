@@ -23,6 +23,7 @@ import { ErrorNote } from './ui/States';
 import { Toasts } from './ui/Toast';
 import type { Toast } from './ui/Toast';
 import { VERDICTS } from './ui/verdict';
+import { SampleTag } from './cases/SampleTag';
 
 const TRAIL_ICONS: Record<CaseStatus, typeof Flag> = {
   FLAGGED: Flag,
@@ -104,6 +105,7 @@ export function CaseDrawer({
   const title = (
     <div className="drawer-title">
       <h2 className="handle">@{caseItem.handle}</h2>
+      <SampleTag handle={caseItem.handle} score={caseItem.risk_score} />
       <div className="drawer-meta">
         <span>{platformFullLabel(caseItem.platform)}</span>
         <span aria-hidden="true">·</span>

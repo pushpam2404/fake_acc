@@ -14,6 +14,7 @@ import { Dialog } from './ui/Dialog';
 import { Toasts } from './ui/Toast';
 import type { Toast } from './ui/Toast';
 import { VerdictTag } from './ui/VerdictTag';
+import { SampleTag } from './cases/SampleTag';
 
 interface ReportModalProps {
   report: CaseReport;
@@ -87,6 +88,7 @@ export function ReportModal({
                 <span className="tag">{report.classification}</span>
               )}
               <span className="tag">{statusText}</span>
+              <SampleTag handle={report.handle} score={report.risk_score} />
             </div>
           </div>
           <FormMark radii={radii} size={84} className={hasMapped ? undefined : 'case-mark-unmapped'} />

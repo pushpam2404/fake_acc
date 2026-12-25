@@ -17,21 +17,29 @@
 /* Longhands on purpose: the build's minifier mangles the animation shorthand when a timeline is set. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) and (min-width: 961px) and (min-height: 620px) {
-    .meet { height: 250svh; view-timeline-name: --meet; }
-    /* The next section rises over the ink while the shape is still pinned, so the black screen is never empty. */
-    .meet + .honest { z-index: 2; margin-top: -75svh; }
+    .front main { timeline-scope: --meet; }
+    .meet { height: 230svh; view-timeline-name: --meet; }
+    /* The next section climbs over the pinned shape unseen, and the ink uncovers it already half way up the screen. */
+    .meet + .honest { z-index: 2; margin-top: -100svh; padding-top: 10svh; }
+    .meet + .honest, .meet + .honest > * { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --meet; }
+    .meet + .honest { animation-name: meet-ground; animation-range: contain 71% contain 72%; }
+    .meet + .honest > * { animation-name: meet-show; animation-range: contain 59% contain 68%; }
+    /* The pinned ink reaches past the end of that section, so the list covers it. */
+    .meet ~ .uses { position: relative; z-index: 1; background: var(--ground); }
     .meet-pin { position: sticky; top: 0; height: 100svh; padding-block: var(--s5); }
     .meet-odd, .meet-even, .meet text, .meet-odd path { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --meet; }
-    .meet-odd { animation-name: meet-from-right; animation-range: contain 0% contain 28%; }
-    .meet-even { animation-name: meet-from-left, meet-gone; animation-range: contain 0% contain 28%, contain 44% contain 56%; }
-    .meet text { animation-name: meet-label, meet-gone; animation-range: contain 0% contain 28%, contain 44% contain 56%; }
+    .meet-odd { animation-name: meet-from-right; animation-range: contain 0% contain 30%; }
+    .meet-even { animation-name: meet-from-left, meet-gone; animation-range: contain 0% contain 30%, contain 52% contain 60%; }
+    .meet text { animation-name: meet-label, meet-gone; animation-range: contain 0% contain 30%, contain 52% contain 60%; }
     /* The origin sits well inside the solid part, so growing it covers every corner. */
-    .meet-odd path { transform-origin: 40px 0; transform-box: view-box; animation-name: meet-grow; animation-range: contain 44% contain 72%; }
+    .meet-odd path { transform-origin: 40px 0; transform-box: view-box; animation-name: meet-grow; animation-range: contain 54% contain 78%; }
   }
 }
 @keyframes meet-from-right { from { transform: translateX(var(--apart)); } }
 @keyframes meet-from-left { from { transform: translateX(calc(-1 * var(--apart))); } }
 @keyframes meet-label { 0%, 70% { opacity: 0; } }
+@keyframes meet-ground { from { background-color: transparent; } }
+@keyframes meet-show { from { opacity: 0; } }
 @keyframes meet-gone { to { opacity: 0; } }
 @keyframes meet-grow { to { transform: scale(22); } }
 

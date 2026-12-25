@@ -19,8 +19,8 @@ export function Overlap() {
     <section className="meet">
       <div className="meet-pin">
         <div className="meet-words">
-          <h2>Even numbers make a round shape. Lopsided ones make spikes.</h2>
-          <p className="meet-lede">Where the black shape leaves the dashed line, the account is out of proportion.</p>
+          <h2>Numbers in proportion make a round shape. The rest make spikes and dents.</h2>
+          <p className="meet-lede">Past the dashed line, a number is too big for the rest. Inside it, something is missing or tiny.</p>
           <dl>
             <dt><span className="meet-key" data-dashed /> Even proportions, for comparison</dt>
             <dd>850 followers, 320 following, 340 posts, over three years old. Made-up numbers.</dd>

@@ -7,6 +7,8 @@ import { EdgeTooltip, GraphLegend, NodeTooltip } from './GraphOverlays';
 
 interface NetworkGraphProps {
   data: GraphData;
+  /** The scanned account's form, for drawing the target node. */
+  targetRadii?: Array<number> | null;
 }
 
 export function NetworkGraph({ data }: NetworkGraphProps) {

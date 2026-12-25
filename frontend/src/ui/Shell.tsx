@@ -30,7 +30,7 @@ export function Shell({ path, health, children }: { path: string; health: Health
     <div className="shell">
       <header className="shell-head">
         <a className="brand" href="/" onClick={(e) => follow(e, '/')}>
-          <FormMark radii={BRAND_RADII} size={30} /> Misshape
+          <FormMark radii={BRAND_RADII} size={30} /> Fake account detector
         </a>
         <nav className="nav" aria-label="Sections">
           {TABS.map(([to, label]) => (

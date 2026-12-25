@@ -12,9 +12,9 @@ export default function App() {
   const health = useHealth();
   const scan = useScan();
 
-  const screen = path === '/app/batch' ? <div className="panel"><BatchView onNavigateEscalation={() => navigate('/app/cases')} /></div>
-    : path === '/app/cases' ? <div className="panel"><EscalationView /></div>
-    : path === '/app/sessions' ? <div className="panel"><SessionManager /></div>
+  const screen = path === '/app/batch' ? <BatchView onNavigateEscalation={() => navigate('/app/cases')} />
+    : path === '/app/cases' ? <EscalationView />
+    : path === '/app/sessions' ? <SessionManager />
     : <ScanView scan={scan} health={health} />;
 
   return <Shell path={path === '/' ? '/app' : path} health={health}>{screen}</Shell>;

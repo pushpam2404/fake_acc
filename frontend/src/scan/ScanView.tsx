@@ -1,5 +1,6 @@
 import { MediaAuditView } from '../MediaAuditView';
 import { NetworkGraph } from '../NetworkGraph';
+import { axisRadii } from '../shape/geometry';
 import { Toasts } from '../ui/Toast';
 import type { Health } from '../ui/useHealth';
 import { Inputs } from './Inputs';
@@ -23,7 +24,7 @@ export function ScanView({ scan, health }: { scan: Scan; health: Health }) {
             externalUrl={result.external_url}
             username={result.username}
           />
-          {result.network_graph && <NetworkGraph data={result.network_graph} />}
+          {result.network_graph && <NetworkGraph data={result.network_graph} targetRadii={scan.scored && axisRadii(scan.scored.features, scan.scored.platform)} />}
         </div>
       )}
       <Toasts toasts={scan.toasts.toasts} onDismiss={scan.toasts.dismiss} />

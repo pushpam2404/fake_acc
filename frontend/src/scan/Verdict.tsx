@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileDown, RotateCcw, Scale } from 'lucide-react';
-import { AXES, axisRadii } from '../shape/geometry';
+import { AXES, axisRadii, missingAxes } from '../shape/geometry';
 import type { Press } from '../shape/Form';
 import { Form } from '../shape/Form';
-import { reasonAxes, splitReasons } from '../shape/reasons';
+import { reasonAxes, splitReasons, supportsAccount } from '../shape/reasons';
 import { ErrorNote } from '../ui/States';
 import type { Health } from '../ui/useHealth';
 import { VERDICTS } from '../ui/verdict';
@@ -25,7 +25,7 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
     return (
       <div>
         <h1>No verdict yet</h1>
-        <p>This is the shape of the numbers below. Lopsided means they are out of proportion. Only the model gives a score.</p>
+        <p>This is the shape of the numbers you entered. Lopsided means they are out of proportion. Only the model gives a score.</p>
       </div>
     );
   }
@@ -43,9 +43,12 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
     <div className="verdict">
       <h1><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
       <p>
-        {result.username && <><span className="handle">@{result.username}</span>{result.display_name ? ` (${result.display_name})` : ''} </>}
+        {result.username && <span className="who"><span className="handle">@{result.username}</span>{result.display_name ? ` (${result.display_name})` : ''}</span>}
         Risk score <strong className="tnum">{result.risk_score.toFixed(1)}</strong> out of 100, where 100 is fake or bot.
-        Model confidence {Math.round(result.confidence * 100)}%, {PLATFORM_NAMES[platform]} model.
+        {' '}
+        {result.content_analysis
+          ? 'It combines the account numbers with the posts, bio and links.'
+          : `Model confidence ${Math.round(result.confidence * 100)}%, ${PLATFORM_NAMES[platform]} model.`}
       </p>
     </div>
   );
@@ -68,7 +71,10 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
   const radii = axisRadii(live?.features ?? form, live?.platform ?? platform);
 
   useEffect(() => {
-    if (busy) { ref.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }
+    // Only the stacked layout needs it: side by side, the stage is already on screen.
+    if (busy && window.matchMedia('(max-width: 960px)').matches) {
+      ref.current?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
   }, [busy]);
 
   return (
@@ -80,7 +86,8 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
           radii={radii}
           axes={axes}
           presses={presses}
-          dent={live?.result.classification !== 'REAL'}
+          dent={!supportsAccount(model)}
+          unlabelled={missingAxes(live?.features ?? form, live?.platform ?? platform)}
           label={`Shape of the account: ${axes.join(', ')}. ${live ? VERDICTS[live.result.classification].label : 'Not scored.'}`}
         />
       </section>

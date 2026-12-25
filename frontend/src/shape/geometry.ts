@@ -37,7 +37,8 @@ function axisValue(axis: Axis, f: AccountFeatures): number | null {
       return logScale(f.post_count, 2000);
     }
     case 'age': {
-      return typeof f.account_age_days === 'number' ? logScale(f.account_age_days, 2000) : null;
+      // Capped like photo and handle, so an old account doesn't become the one spike on an even shape.
+      return typeof f.account_age_days === 'number' ? 0.8 * logScale(f.account_age_days, 365) : null;
     }
     case 'photo': {
       return typeof f.has_profile_pic === 'number' ? (f.has_profile_pic ? 0.8 : 0) : null;
@@ -54,24 +55,34 @@ function axisValue(axis: Axis, f: AccountFeatures): number | null {
   }
 }
 
+const radius = (v: number) => 0.26 + 0.74 * v ** 1.5;
+
 /** Six radii (0 to 1), one per axis. This draws the inputs only, never a score. */
 export function axisRadii(features: AccountFeatures, platform: Platform): Array<number> {
-  return AXES[platform].map((axis) => {
-    const v = axisValue(axis, features);
-    // The power widens the gap between small and large, so disproportion reads at a glance.
-    return v === null ? NEUTRAL : 0.14 + 0.86 * v ** 1.5;
-  });
+  const values = AXES[platform].map((axis) => axisValue(axis, features));
+  // The power widens the gap between small and large, so disproportion reads at a glance.
+  const known = values.map((v) => (v === null ? null : radius(v)));
+  const n = known.length;
+  // A missing input sits between its neighbours, so it adds neither a bulge nor a dent.
+  return known.map((r, i) => r ?? ((known[(i + n - 1) % n] ?? NEUTRAL) + (known[(i + 1) % n] ?? NEUTRAL)) / 2);
+}
+
+/** Indices of the axes these features say nothing about; their labels are left off. */
+export function missingAxes(features: AccountFeatures, platform: Platform): Array<number> {
+  return AXES[platform].flatMap((axis, i) => (axisValue(axis, features) === null ? [i] : []));
 }
 
 export const NEUTRAL_RADII: Array<number> = Array.from({ length: 6 }, () => NEUTRAL);
 
-/** Twelve outline radii: the six axes, plus a waist between each pair that pinches when they disagree. */
+export function pressRadii(radii: ReadonlyArray<number>, pressed: ReadonlyArray<number>): Array<number> {
+  return radii.map((v, i) => (pressed.includes(i) ? Math.max(0.1, v - PRESS_DEPTH) : v));
+}
+
+/** Twelve outline radii: the six axes plus a waist between each pair, pinched harder the less even the account is. */
 export function outline(radii: ReadonlyArray<number>, pressed: ReadonlyArray<number> = []): Array<number> {
-  const r = radii.map((v, i) => (pressed.includes(i) ? Math.max(0.1, v - PRESS_DEPTH) : v));
-  return r.flatMap((a, i) => {
-    const b = r[(i + 1) % r.length];
-    return [a, ((a + b) / 2) * (1 - 0.6 * Math.abs(a - b))];
-  });
+  const pinch = 0.42 * (Math.max(...radii) - Math.min(...radii));
+  const r = pressRadii(radii, pressed);
+  return r.flatMap((a, i) => [a, ((a + r[(i + 1) % r.length]) / 2) * (1 - pinch)]);
 }
 
 export const SCALE = 160;

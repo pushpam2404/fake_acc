@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AXIS_LABELS, SCALE, outline, polar, toPath } from './geometry';
+import { AXIS_LABELS, SCALE, outline, polar, pressRadii, toPath } from './geometry';
 import type { Axis } from './geometry';
 import './form.css';
 
@@ -40,16 +40,20 @@ function useMembrane(target: Array<number>) {
 
 /** The account portrait: a full-size, labelled, animated form with optional numbered pushes. */
 export function Form({
-  radii, axes, presses = [], dent = true, label,
+  radii, axes, presses = [], dent = true, unlabelled = [], label,
 }: {
   radii: ReadonlyArray<number>;
   axes: ReadonlyArray<Axis>;
   presses?: ReadonlyArray<Press>;
   /** false for reasons that support the account: marked, but they don't press the outline in. */
   dent?: boolean;
+  /** axis indices with no input, from missingAxes() */
+  unlabelled?: ReadonlyArray<number>;
   label: string;
 }) {
-  const { ref, initial } = useMembrane(outline(radii, dent ? presses.map((p) => p.axis) : []));
+  const pressed = dent ? presses.map((p) => p.axis) : [];
+  const { ref, initial } = useMembrane(outline(radii, pressed));
+  const edge = pressRadii(radii, pressed);
 
   return (
     <svg className="form" viewBox="-245 -200 490 400" role="img" aria-label={label}>
@@ -58,10 +62,10 @@ export function Form({
         const [x, y] = polar(i, axes.length, SCALE + 20);
         const anchor = Math.abs(x) < 1 ? 'middle' : x > 0 ? 'start' : 'end';
         const ranks = presses.filter((p) => p.axis === i).map((p) => p.rank);
-        const [px, py] = polar(i, axes.length, radii[i] * SCALE + 6);
+        const [px, py] = polar(i, axes.length, edge[i] * SCALE + 10);
         return (
           <g key={axis}>
-            <text x={x} y={y + 4} textAnchor={anchor}>{AXIS_LABELS[axis]}</text>
+            {!unlabelled.includes(i) && <text x={x} y={y + 4} textAnchor={anchor}>{AXIS_LABELS[axis]}</text>}
             {ranks.map((rank, n) => (
               <g key={rank} className="form-press" style={{ animationDelay: `${rank * 90}ms` }}>
                 <circle cx={px} cy={py + n * 22} r="10" />

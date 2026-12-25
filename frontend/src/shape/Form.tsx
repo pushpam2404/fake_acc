@@ -60,7 +60,7 @@ const moveTo = ([x, y]: [number, number]) => ({ transform: `translate(${x.toFixe
 function PressMark({ rank, spots }: { rank: number; spots: Array<[number, number]> }) {
   const [[x, y], ...others] = spots;
   return (
-    <g className="form-press" style={{ animationDelay: `${rank * 90}ms` }}>
+    <g className="form-press" data-rank={rank} style={{ animationDelay: `${rank * 90}ms` }}>
       {others.map(([ox, oy]) => (
         <g key={`${ox},${oy}`}>
           <path className="form-join" d={`M${x},${y}Q${(x + ox) * 0.66},${(y + oy) * 0.66} ${ox},${oy}`} />

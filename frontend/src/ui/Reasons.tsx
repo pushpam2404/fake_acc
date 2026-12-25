@@ -1,3 +1,4 @@
+import { AXIS_LABELS } from '../shape/geometry';
 import { reasonAxes } from '../shape/reasons';
 import type { Axis } from '../shape/geometry';
 import './reasons.css';
@@ -17,14 +18,17 @@ export function Reasons({ heading: Heading, reasons, axes, ranked, chosen, onPic
       {reasons.length === 0 && <p className="muted">The model gave no reasons for this one.</p>}
       {!ranked && <p className="muted">The model did not rank its reasons for this one, so these are general notes.</p>}
       <ol className="reason-list">
-        {reasons.map((reason, i) => (
-          <li key={reason}>
-            <button type="button" disabled={!ranked} aria-pressed={chosen === i} onClick={() => onPick(chosen === i ? null : i)}>
-              {ranked && <span className="reason-rank tnum">{i + 1}</span>}
-              <span>{reason}{reasonAxes(reason).every((a) => !axes.includes(a)) && <small>Not part of the shape.</small>}</span>
-            </button>
-          </li>
-        ))}
+        {reasons.map((reason, i) => {
+          const spots = reasonAxes(reason).filter((a) => axes.includes(a)).map((a) => AXIS_LABELS[a]);
+          return (
+            <li key={reason}>
+              <button type="button" data-rank={ranked ? i + 1 : undefined} disabled={!ranked} aria-pressed={chosen === i} onClick={() => onPick(chosen === i ? null : i)}>
+                {ranked && <span className="reason-rank tnum">{i + 1}</span>}
+                <span>{reason}<small>{spots.length > 0 ? `On the shape: ${spots.join(' and ')}` : 'Not part of the shape.'}</small></span>
+              </button>
+            </li>
+          );
+        })}
       </ol>
     </>
   );

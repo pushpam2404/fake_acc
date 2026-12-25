@@ -3,6 +3,7 @@ import type { RefObject } from 'react';
 import { FileDown, PencilLine, RotateCcw, Scale } from 'lucide-react';
 import { Form } from '../shape/Form';
 import { reducedMotion } from '../ui/motion';
+import { Leaders } from './Leaders';
 import { Reasons } from '../ui/Reasons';
 import { ErrorNote } from '../ui/States';
 import type { Health } from '../ui/useHealth';
@@ -121,6 +122,7 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
 
       {live && (
         <>
+          <Leaders />
           <section className="panel reasons">
             <Reasons heading="h2" reasons={model} axes={axes} ranked={ranked} chosen={chosen} onPick={setPicked} />
             {content.length > 0 && (

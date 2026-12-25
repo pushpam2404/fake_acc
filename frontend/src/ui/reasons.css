@@ -5,5 +5,7 @@
 .reason-list button:disabled { opacity: 1; cursor: default; }
 .reason-list button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 .reason-list button[aria-pressed='true'] { background: var(--ink); color: var(--surface); }
+.reason-list:has([aria-pressed='true']) button[aria-pressed='false'] { color: var(--ink-3); }
+.reason-list:has([aria-pressed='true']) button[aria-pressed='false'] small { opacity: 1; }
 .reason-list small { display: block; opacity: 0.75; }
 .reason-rank { flex: none; width: 1.5ch; font-weight: 800; font-size: var(--text-l); line-height: 1.2; }

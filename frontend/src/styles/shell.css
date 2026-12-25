@@ -1,4 +1,4 @@
-.shell { max-width: 1280px; margin: 0 auto; padding: 0 var(--s5) var(--s7); }
+.shell { padding: 0 var(--gutter) var(--s7); }
 .shell-head { display: flex; align-items: center; gap: var(--s5); padding: var(--s4) 0; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: var(--s2); font-family: var(--display); font-weight: 850; font-stretch: 125%; font-size: var(--text-l); letter-spacing: -0.02em; text-decoration: none; }
 .nav { display: flex; gap: var(--s1); }
@@ -11,7 +11,7 @@
 
 @media (max-width: 720px) {
   .brand { font-size: var(--text-m); }
-  .shell { padding: 0 var(--s4) calc(var(--s7) + 64px); }
+  .shell { padding-bottom: calc(var(--s7) + 64px); }
   .nav { position: fixed; inset: auto 0 0 0; z-index: 10; justify-content: space-around; padding: var(--s2) var(--s2) calc(var(--s2) + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
   .nav a { padding: var(--s2); font-size: var(--text-s); white-space: nowrap; }
   .toasts { bottom: 80px; }

@@ -203,7 +203,6 @@
   gap: 2px;
   font-size: var(--text-s);
   color: var(--ink-2);
-  white-space: nowrap;
 }
 
 .cases-date small {
@@ -780,4 +779,13 @@
   .verdict-tag {
     border: 1.5px solid var(--ink);
   }
+}
+
+/* The first stored reason takes the room a wide window has. */
+.cases-col-why, .cases-cell-why { display: none; }
+@media (min-width: 1500px) {
+  .cases-col-why { display: table-column; width: auto; }
+  .cases-cell-why { display: table-cell; }
+  td.cases-cell-why { color: var(--ink-2); line-height: 1.4; }
+  .cases-col-account { width: 20%; }
 }

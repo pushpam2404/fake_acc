@@ -40,7 +40,7 @@
 .batch-swatch { display: grid; place-items: center; width: 22px; height: 22px; margin-left: -4px; border-radius: 50%; background: var(--verdict, var(--surface)); color: var(--ink); }
 .batch-controls .segmented > button { min-width: 80px; }
 
-.batch-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: var(--s5); align-items: start; }
+.batch-split { display: grid; grid-template-columns: minmax(0, 1fr) clamp(360px, 28vw, 620px); gap: var(--s5); align-items: start; }
 .batch-split > :only-child { grid-column: 1 / -1; }
 .batch-side { position: sticky; top: var(--s4); max-height: calc(100vh - var(--s6)); overflow-y: auto; border-radius: var(--r-l); }
 
@@ -81,6 +81,19 @@
 /* The detail panel takes width from the table, so the two least useful columns go first. */
 @media (max-width: 1280px) {
   .batch-table [data-col='platform'], .batch-table [data-col='confidence'] { display: none; }
+}
+
+@media (min-width: 1600px) {
+  .batch-field { grid-template-columns: repeat(auto-fill, minmax(68px, 1fr)); grid-auto-rows: 74px; }
+  .batch-tile[data-big] svg.form-mark { width: 92px; height: 92px; }
+  .batch-tile:not([data-big]) svg.form-mark { width: 52px; height: 52px; }
+  .batch-field[data-few] { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); grid-auto-rows: 116px; }
+  .batch-field[data-few] .batch-tile[data-big] svg.form-mark { width: 156px; height: 156px; }
+  .batch-field[data-few] .batch-tile:not([data-big]) svg.form-mark { width: 76px; height: 76px; }
+  .batch-verdict .form { max-height: 46vh; }
+  .batch-specimen { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: var(--s6); }
+  .batch-specimen svg { width: min(100%, 150px); }
+  .batch-drop { min-height: 440px; justify-content: center; }
 }
 
 @media (max-width: 960px) {

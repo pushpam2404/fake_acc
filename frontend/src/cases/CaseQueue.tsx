@@ -3,6 +3,7 @@ import { StatusBadge } from '../EscalationShared';
 import { FormMark } from '../shape/Form';
 import type { Case, CaseStatus } from '../types';
 import { VerdictTag } from '../ui/VerdictTag';
+import { splitReasons } from '../shape/reasons';
 import { SampleTag } from './SampleTag';
 import {
   ACTION_LABELS,
@@ -31,6 +32,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
           <col className="cases-col-form" />
           <col className="cases-col-account" />
           <col className="cases-col-verdict" />
+          <col className="cases-col-why" />
           <col className="cases-col-status" />
           <col className="cases-col-date" />
           <col className="cases-col-actions" />
@@ -40,6 +42,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
             <th aria-label="Account shape" />
             <th>Account</th>
             <th>Verdict</th>
+              <th className="cases-cell-why">Why</th>
             <th>Status</th>
             <th>Opened</th>
             <th>Actions</th>
@@ -50,6 +53,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
             const nextStatus = NEXT_STATUS[c.status];
             const busy = updatingId === c.id;
             const { radii, hasMapped } = caseReasonData(c.reasons, toPlatform(c.platform));
+            const { model, content } = splitReasons(c.reasons);
             const waitAge = formatWaitAge(c.created_at);
             const hasUpdate = !isSameInstant(c.created_at, c.updated_at);
             const reviewer = c.reviewed_by && c.reviewed_by !== 'Unassigned' ? c.reviewed_by : null;
@@ -87,6 +91,7 @@ export function CaseQueue({ cases, updatingId, recentId, onOpen, onAdvance }: Ca
                     <span className="cases-score tnum">{c.risk_score.toFixed(1)} / 100</span>
                   </div>
                 </td>
+                <td className="cases-cell-why">{model[0] ?? content[0] ?? 'No reason stored.'}</td>
                 <td className="cases-cell-status">
                   <StatusBadge status={c.status} />
                 </td>

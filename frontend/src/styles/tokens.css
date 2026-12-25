@@ -24,6 +24,8 @@
   --text-hero: clamp(2.75rem, 7vw, 5rem);
 
   --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  /* Every page runs edge to edge inside this. */
+  --gutter: clamp(16px, 2.2vw, 40px);
   --r-s: 8px;
   --r-l: 20px;
 

@@ -98,20 +98,22 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
     <div className="scan-result" data-live={live ? true : undefined} ref={ref}>
       {error && <ErrorNote>{error}</ErrorNote>}
       <section className="stage" data-verdict={live?.result.classification} data-busy={busy !== null} data-unread={unread || undefined} aria-live="polite">
-        <Headline scan={scan} health={health} />
-        {(live || unread) && (
-          <button type="button" className="btn btn-s to-form" onClick={toForm}>
-            <PencilLine size={16} /> {unread ? 'Type the numbers' : 'Change the numbers'}
-          </button>
-        )}
-        <Form
-          radii={radii}
-          axes={axes}
-          presses={presses}
-          dent={dent}
-          unlabelled={unlabelled}
-          label={`Shape of the account: ${axes.join(', ')}. ${live ? VERDICTS[live.result.classification].label : unread ? 'Not read.' : 'Not scored.'}`}
-        />
+        <div className="stage-body">
+          <Headline scan={scan} health={health} />
+          {(live || unread) && (
+            <button type="button" className="btn btn-s to-form" onClick={toForm}>
+              <PencilLine size={16} /> {unread ? 'Type the numbers' : 'Change the numbers'}
+            </button>
+          )}
+          <Form
+            radii={radii}
+            axes={axes}
+            presses={presses}
+            dent={dent}
+            unlabelled={unlabelled}
+            label={`Shape of the account: ${axes.join(', ')}. ${live ? VERDICTS[live.result.classification].label : unread ? 'Not read.' : 'Not scored.'}`}
+          />
+        </div>
       </section>
 
       {live && (

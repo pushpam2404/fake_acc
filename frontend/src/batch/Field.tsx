@@ -105,7 +105,7 @@ export function Field({ accounts, big = accounts.length, selected, busy, onPick 
   const stop = [last, selected].find((id) => accounts.some((a) => a.id === id)) ?? accounts[0]?.id;
   const ref = useTravel();
   return (
-    <div ref={ref} className="batch-field" data-busy={busy} role="group" aria-label="Accounts. Arrow keys move between them." onKeyDown={walk}>
+    <div ref={ref} className="batch-field" data-few={accounts.length <= 60 || undefined} data-busy={busy} role="group" aria-label="Accounts. Arrow keys move between them." onKeyDown={walk}>
       {accounts.map((a, i) => <Tile key={a.id} account={a} big={i < big} selected={a.id === selected} tabbable={a.id === stop} onPick={onPick} onFocus={setLast} />)}
     </div>
   );

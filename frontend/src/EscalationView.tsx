@@ -3,6 +3,8 @@ import { RefreshCw } from 'lucide-react';
 import { errMsg, getCases, getCaseSummary, updateCaseStatus } from './api';
 import { CaseDrawer } from './CaseDrawer';
 import { CaseQueue } from './cases/CaseQueue';
+import { caseReasonData, toPlatform } from './cases/caseShape';
+import { FormMark } from './shape/Form';
 import {
   countByStatus,
   needsDecision,
@@ -114,6 +116,9 @@ export function EscalationView({
   return (
     <div className="cases-page">
       <header className="cases-head">
+        {decisionCases.length > 0 && (
+          <FormMark className="cases-crop" size={460} radii={caseReasonData(decisionCases[0].reasons, toPlatform(decisionCases[0].platform)).radii} />
+        )}
         <h1 className="page-title">Cases</h1>
         <p className="page-lede">
           Accounts opened for review under IT Rules 2021, Rule 3(1)(d). A new database starts with made-up sample cases.

@@ -106,7 +106,8 @@ export function SessionManager({ onSessionChange }: { onSessionChange?: () => vo
   };
 
   if (!loading && !status.can_connect) {
-    return <div className="sessions-page">
+    return <div className="sessions-page" data-off>
+      <FormMark className="sessions-crop" size={760} radii={SPAM_SHAPE} />
       <header className="sessions-heading"><h1 className="page-title">Connected logins</h1><p className="page-lede">Logins are off on this hosted copy.</p></header>
       <aside className="sessions-privacy"><strong>Why</strong><p>Every visitor would share a login saved here. To connect one, <a href="https://github.com/pushpam2404/fake_acc#readme">run the app on your own computer</a>. Links to public pages and typed-in numbers work without it.</p></aside>
     </div>;

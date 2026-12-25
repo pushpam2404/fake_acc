@@ -1,4 +1,5 @@
 .sessions-page { padding: var(--s4) 0 var(--s7); }
+.sessions-crop { display: none; }
 .sessions-heading { margin-bottom: var(--s4); }
 .sessions-heading h1 { font-size: clamp(1.7rem, 3vw, 2.5rem); }
 .sessions-heading .page-lede { max-width: 58ch; margin-top: var(--s2); color: var(--ink-2); }
@@ -29,8 +30,17 @@
 @media (min-width: 961px) {
   .sessions-page { display: grid; grid-template-columns: minmax(300px, 30%) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: var(--s7); align-items: start; }
   .sessions-page > * { grid-column: 1; }
+  /* The demo spam account, cut off by the page edge, in the column's empty foot. */
+  .sessions-page > .sessions-crop { display: block; grid-row: 4; align-self: end; margin-left: -380px; fill: var(--ink); pointer-events: none; }
   .sessions-page > .login-list, .sessions-page > .sessions-loading { grid-column: 2; grid-row: 1 / span 5; }
   .sessions-privacy { grid-template-columns: minmax(0, 1fr); margin-bottom: var(--s4); }
+  /* Logins off: the sentence gets the width the three platform names would have had. */
+  .sessions-page[data-off] { grid-template-rows: auto auto; row-gap: var(--s6); }
+  .sessions-page[data-off] > .sessions-heading { grid-column: 1 / -1; }
+  .sessions-page[data-off] .page-lede { max-width: 18ch; margin-top: var(--s5); color: var(--ink); font-family: var(--display); font-weight: 800; font-size: clamp(2.5rem, 5.6vw, 7.5rem); font-stretch: 125%; line-height: 0.98; }
+  .sessions-page[data-off] > .sessions-privacy { grid-column: 2; grid-row: 2; }
+  .sessions-page[data-off] > .sessions-privacy p { font-size: var(--text-l); line-height: 1.45; }
+  .sessions-page[data-off] > .sessions-crop { grid-row: 2; align-self: start; }
   .login-row { padding: var(--s6) 0; }
   .login-row__identity h2 { flex-basis: 100%; font-size: clamp(2.5rem, 4.4vw, 6rem); font-stretch: 130%; line-height: 0.95; }
   .login-row__note { max-width: 70ch; font-size: var(--text-l); line-height: 1.45; }

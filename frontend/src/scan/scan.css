@@ -15,7 +15,10 @@
 .metrics-go { grid-column: 1 / -1; margin-top: var(--s2); }
 
 .stage { --form-halo: var(--verdict, var(--surface)); container: stage / inline-size; display: flex; flex-direction: column; min-height: max(600px, calc(100svh - 88px)); padding: var(--s6); border-radius: var(--r-l); background: var(--surface); transition: background-color var(--slow) var(--ease); }
-.stage[data-verdict] { background: var(--verdict); }
+/* The verdict's colour spreads out from the shape. */
+.stage { position: relative; isolation: isolate; --from: 50% 62%; }
+.stage[data-verdict]::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--verdict); transition: background-color var(--slow) var(--ease); animation: spread 800ms var(--ease); }
+@keyframes spread { from { clip-path: circle(0% at var(--from)); } to { clip-path: circle(150% at var(--from)); } }
 .stage-body { display: flex; flex: 1; flex-direction: column; gap: var(--s4); }
 .stage h1 { font-size: clamp(2.5rem, 8cqw, 6.5rem); line-height: 0.95; font-stretch: 125%; }
 .stage h1 svg { vertical-align: -0.05em; }
@@ -30,6 +33,7 @@
 }
 /* A wide stage puts the words beside the shape, which then gets the full height. */
 @container stage (min-width: 1150px) {
+  .stage::before { --from: 66% 52%; }
   .stage-body { display: grid; grid-template-columns: minmax(320px, 32%) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--s5); }
   .stage-body > * { grid-column: 1; }
   .stage-body > .form { grid-column: 2; grid-row: 1 / span 3; place-self: center; max-height: calc(100svh - 140px); }

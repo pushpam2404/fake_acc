@@ -6,6 +6,14 @@
   gap: var(--s5);
 }
 
+/* The first case waiting for a decision, far too big for the header and cut off by it. */
+.cases-head { position: relative; }
+.cases-crop { display: none; }
+@media (min-width: 1200px) {
+  .cases-head { overflow: clip; min-height: 190px; border-bottom: 2px solid var(--ink); }
+  .cases-crop { display: block; position: absolute; top: -40px; right: 14%; pointer-events: none; fill: var(--ink); }
+}
+
 .cases-head .page-lede {
   margin-bottom: var(--s3);
 }

@@ -1,6 +1,6 @@
-import React from 'react';
-import { ShieldAlert, AlertTriangle, Link as LinkIcon, Layers, Image as ImageIcon, ExternalLink } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import type { ContentAnalysis, PostMediaItem } from './types';
+import './scan/media.css';
 
 interface MediaAuditViewProps {
   contentAnalysis?: ContentAnalysis;
@@ -11,377 +11,87 @@ interface MediaAuditViewProps {
   username?: string;
 }
 
-export function MediaAuditView({
-  contentAnalysis,
-  posts,
-  avatarUrl,
-  bio,
-  externalUrl,
-  username,
-}: MediaAuditViewProps) {
+function Meter({ label, value, text, note }: { label: string; value: number; text: string; note: string }) {
+  return (
+    <div className="media-meter">
+      <span>{label}</span>
+      <strong className="tnum">{text}</strong>
+      <meter min={0} max={100} value={value} aria-label={label} />
+      <small>{note}</small>
+    </div>
+  );
+}
+
+export function MediaAuditView({ contentAnalysis, posts, avatarUrl, bio, externalUrl, username }: MediaAuditViewProps) {
   if (!contentAnalysis && (!posts || posts.length === 0)) {
     return null;
   }
-
-  const threatLevel = contentAnalysis?.phishing_threat_level || 'LOW';
-  const threatBadgeColor =
-    threatLevel === 'CRITICAL'
-      ? '#b4232a'
-      : threatLevel === 'ELEVATED'
-      ? '#ea580c'
-      : threatLevel === 'MODERATE'
-      ? '#9a5b06'
-      : '#1f7a45';
-
-  const simScore = contentAnalysis?.caption_similarity?.similarity_score || 0;
-  const isRepetitive = contentAnalysis?.caption_similarity?.is_repetitive || false;
+  const similarity = contentAnalysis?.caption_similarity?.similarity_score || 0;
+  const highRiskLink = contentAnalysis?.outbound_link_audit?.risk_level === 'HIGH';
 
   return (
-    <div
-      style={{
-        marginTop: '1.5rem',
-        padding: '1.25rem',
-        border: '1px solid var(--border-default)',
-        borderRadius: '8px',
-        background: 'var(--bg-card)',
-        boxShadow: '0 2px 8px rgba(0,0,0,0.03)',
-      }}
-    >
-      {/* SECTION HEADER */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'flex-start',
-          borderBottom: '1px solid var(--border-default)',
-          paddingBottom: '0.75rem',
-          marginBottom: '1rem',
-          gap: '0.75rem',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', flex: 1, minWidth: 0 }}>
-          <Layers size={16} strokeWidth={1.5} color="var(--text-muted)" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <h4
-            style={{
-              margin: 0,
-              fontSize: '0.88rem',
-              color: 'var(--text-primary)',
-              fontWeight: 600,
-              lineHeight: 1.35,
-            }}
-          >
-            Posts, links and images
-          </h4>
-        </div>
+    <section className="panel media">
+      <header>
+        <h2>Posts, links and images</h2>
+        {contentAnalysis && <span className="tag">Threat level: {contentAnalysis.phishing_threat_level.toLowerCase()}</span>}
+      </header>
 
-        {contentAnalysis && (
-          <div
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '0.4rem',
-              padding: '4px 10px',
-              borderRadius: '4px',
-              background: `${threatBadgeColor}15`,
-              border: `1px solid ${threatBadgeColor}40`,
-              color: threatBadgeColor,
-              fontSize: '0.75rem',
-              fontWeight: 600,
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
-            <ShieldAlert size={14} style={{ flexShrink: 0 }} />
-            <span>THREAT: {threatLevel}</span>
-          </div>
+      <div className="media-profile">
+        {avatarUrl && (
+          <img src={avatarUrl} alt={username || 'Avatar'} onError={(e) => { e.currentTarget.style.display = 'none'; }} />
         )}
-      </div>
-
-      {/* PROFILE EXTRACTED HEADER (AVATAR + BIO + OUTBOUND LINK) */}
-      <div
-        style={{
-          display: 'flex',
-          gap: '1rem',
-          alignItems: 'flex-start',
-          background: 'rgba(31,27,22, 0.02)',
-          border: '1px solid var(--border-default)',
-          borderRadius: '6px',
-          padding: '0.85rem',
-          marginBottom: '1rem',
-        }}
-      >
-        {avatarUrl ? (
-          <img
-            src={avatarUrl}
-            alt={username || 'Avatar'}
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '50%',
-              objectFit: 'cover',
-              border: '2px solid var(--border-default)',
-              flexShrink: 0,
-            }}
-            onError={(e) => {
-              e.currentTarget.style.display = 'none';
-            }}
-          />
-        ) : (
-          <div
-            style={{
-              width: '52px',
-              height: '52px',
-              borderRadius: '50%',
-              background: '#e9e3d8',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <ImageIcon size={24} color="#6f675c" />
-          </div>
-        )}
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '4px' }}>
-            <span style={{ fontWeight: 600, fontSize: '0.9rem', color: 'var(--text-primary)' }}>
-              @{username || 'target_profile'}
-            </span>
-          </div>
-
-          <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-primary)', lineHeight: 1.4 }}>
-            {bio || <i style={{ color: 'var(--text-secondary)' }}>No biography description present on profile.</i>}
-          </p>
-
+        <div>
+          <span className="handle">@{username || 'target_profile'}</span>
+          <p>{bio || <i>This profile has no bio.</i>}</p>
           {externalUrl && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', marginTop: '6px', fontSize: '0.75rem' }}>
-              <LinkIcon size={12} color="#6f675c" />
-              <span style={{ color: 'var(--text-secondary)' }}>Outbound:</span>
-              <a
-                href={externalUrl}
-                target="_blank"
-                rel="noreferrer"
-                style={{
-                  color: contentAnalysis?.outbound_link_audit?.risk_level === 'HIGH' ? '#b4232a' : '#9a4a08',
-                  textDecoration: 'underline',
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '2px',
-                }}
-              >
-                {externalUrl} <ExternalLink size={10} />
-              </a>
-              {contentAnalysis?.outbound_link_audit?.risk_level === 'HIGH' && (
-                <span style={{ background: '#fee2e2', color: '#b91c1c', fontSize: '0.65rem', padding: '1px 5px', borderRadius: '3px', fontWeight: 600 }}>
-                  High-risk link shortener
-                </span>
-              )}
-            </div>
+            <p>
+              Bio link: <a href={externalUrl} target="_blank" rel="noreferrer">{externalUrl} <ExternalLink size={12} /></a>
+              {highRiskLink && <strong> High-risk link shortener.</strong>}
+            </p>
           )}
         </div>
       </div>
 
-      {/* NLP & NEURAL SEMANTICS GAUGES */}
       {contentAnalysis && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', marginBottom: '1rem' }}>
-          {/* Caption Similarity Meter */}
-          <div
-            style={{
-              border: '1px solid var(--border-default)',
-              borderRadius: '6px',
-              padding: '0.75rem',
-              background: 'rgba(31,27,22, 0.02)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                Caption Uniformity
-              </span>
-              <span
-                className="mono"
-                style={{
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  color: isRepetitive ? '#b4232a' : '#1f7a45',
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {simScore}%
-              </span>
-            </div>
-
-            <div style={{ width: '100%', height: '6px', background: '#e9e3d8', borderRadius: '3px', overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${Math.min(100, simScore)}%`,
-                  height: '100%',
-                  background: isRepetitive ? '#b4232a' : '#1f7a45',
-                  transition: 'width 0.5s ease',
-                }}
-              />
-            </div>
-
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '5px' }}>
-              {contentAnalysis.caption_similarity?.verdict || 'Analysis completed.'}
-            </div>
-          </div>
-
-          {/* Phishing / Threat Weight Meter */}
-          <div
-            style={{
-              border: '1px solid var(--border-default)',
-              borderRadius: '6px',
-              padding: '0.75rem',
-              background: 'rgba(31,27,22, 0.02)',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', marginBottom: '6px' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                Content Threat Score
-              </span>
-              <span
-                className="mono"
-                style={{
-                  fontSize: '0.82rem',
-                  fontWeight: 600,
-                  color: threatBadgeColor,
-                  whiteSpace: 'nowrap',
-                  flexShrink: 0,
-                }}
-              >
-                {contentAnalysis.content_risk_score} / 100
-              </span>
-            </div>
-
-            <div style={{ width: '100%', height: '6px', background: '#e9e3d8', borderRadius: '3px', overflow: 'hidden' }}>
-              <div
-                style={{
-                  width: `${Math.min(100, contentAnalysis.content_risk_score)}%`,
-                  height: '100%',
-                  background: threatBadgeColor,
-                  transition: 'width 0.5s ease',
-                }}
-              />
-            </div>
-
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-secondary)', marginTop: '5px' }}>
-              Multi-signal NLP & Threat Detection
-            </div>
-          </div>
+        <div className="media-meters">
+          <Meter
+            label="How alike the captions are"
+            value={similarity}
+            text={`${similarity}%`}
+            note={contentAnalysis.caption_similarity?.verdict || 'Analysis completed.'}
+          />
+          <Meter
+            label="Content threat score"
+            value={contentAnalysis.content_risk_score}
+            text={`${contentAnalysis.content_risk_score} / 100`}
+            note="From the text of the bio, posts and links."
+          />
         </div>
       )}
 
-      {/* PHISHING & FRAUD FINDINGS LIST */}
       {contentAnalysis && contentAnalysis.phishing_indicators.length > 0 && (
-        <div style={{ marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#b4232a', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <AlertTriangle size={14} /> Active Phishing & Semantic Anomaly Triggers ({contentAnalysis.phishing_indicators.length})
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-            {contentAnalysis.phishing_indicators.map((ind, i) => (
-              <div
-                key={i}
-                style={{
-                  fontSize: '0.72rem',
-                  color: '#991b1b',
-                  background: '#fef2f2',
-                  border: '1px solid #fecaca',
-                  padding: '4px 8px',
-                  borderRadius: '4px',
-                  lineHeight: 1.3,
-                }}
-              >
-                • {ind}
-              </div>
-            ))}
-          </div>
+        <div>
+          <h3>Phishing and scam signs ({contentAnalysis.phishing_indicators.length})</h3>
+          <ul>{contentAnalysis.phishing_indicators.map((sign) => <li key={sign}>{sign}</li>)}</ul>
         </div>
       )}
 
-      {/* RECENT POSTS SCRAPED MEDIA GALLERY */}
       {posts && posts.length > 0 && (
         <div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-            <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '5px' }}>
-              <Layers size={14} /> Extracted Post Media Gallery ({posts.length} Posts)
-            </div>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-              gap: '0.75rem',
-            }}
-          >
-            {posts.map((post, idx) => (
-              <div
-                key={post.id || idx}
-                style={{
-                  border: '1px solid var(--border-default)',
-                  borderRadius: '6px',
-                  overflow: 'hidden',
-                  background: 'var(--bg-card)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                }}
-              >
-                <div style={{ position: 'relative', width: '100%', height: '110px', background: '#1f1b16' }}>
-                  <img
-                    src={post.thumbnail_url}
-                    alt={`Post ${idx + 1}`}
-                    style={{
-                      width: '100%',
-                      height: '100%',
-                      objectFit: 'cover',
-                    }}
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80';
-                    }}
-                  />
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: '4px',
-                      left: '4px',
-                      background: 'rgba(31,27,22, 0.8)',
-                      color: '#fdfbf7',
-                      fontSize: '0.65rem',
-                      padding: '1px 5px',
-                      borderRadius: '3px',
-                      fontFamily: 'monospace',
-                    }}
-                  >
-                    #{idx + 1} • {post.timestamp || 'Recent'}
-                  </div>
-                </div>
-
-                <div style={{ padding: '6px 8px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-                  <p
-                    style={{
-                      margin: 0,
-                      fontSize: '0.7rem',
-                      color: 'var(--text-primary)',
-                      lineHeight: 1.3,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}
-                    title={post.caption}
-                  >
-                    {post.caption || 'No caption text.'}
-                  </p>
-                </div>
-              </div>
+          <h3>Recent posts ({posts.length})</h3>
+          <div className="media-posts">
+            {posts.map((post, i) => (
+              <figure key={post.id || i}>
+                <img src={post.thumbnail_url} alt={`Post ${i + 1}`} onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} />
+                <figcaption title={post.caption}>
+                  <span>{post.caption || 'No caption text.'}</span>
+                  <small>{post.timestamp || 'Recent'}</small>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

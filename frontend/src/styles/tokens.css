@@ -1,0 +1,33 @@
+:root {
+  --ground: #e5e9eb;
+  --surface: #f6f8f8;
+  --ink: #12171a;
+  --ink-2: #3d474d;
+  --ink-3: #566068;
+  --line: #c3cbcf;
+
+  /* Verdict colours are the only strong colours. Fill large areas with them and set --ink on top. */
+  --fake: #f4585e;
+  --suspicious: #f5ad12;
+  --real: #30b67d;
+  --fake-text: #b0101f;
+  --suspicious-text: #775300;
+  --real-text: #0a6448;
+
+  --font: 'Archivo', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --text-s: 0.8125rem;
+  --text-m: 0.9375rem;
+  --text-l: 1.25rem;
+  --text-xl: 2rem;
+  --text-hero: clamp(2.75rem, 7vw, 5rem);
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --r-s: 8px;
+  --r-l: 20px;
+
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fast: 140ms;
+  --slow: 420ms;
+  color-scheme: light;
+}

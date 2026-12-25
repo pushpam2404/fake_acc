@@ -1,0 +1,86 @@
+import { useState } from 'react';
+import { PRESET_ACCOUNTS } from '../presets';
+import { axisRadii } from '../shape/geometry';
+import { FormMark } from '../shape/Form';
+import type { Scan } from './useScan';
+
+type NumberField = 'followers' | 'following' | 'post_count' | 'account_age_days' | 'bio_length';
+
+function NumberInput({ scan, field, label }: { scan: Scan; field: NumberField; label: string }) {
+  return (
+    <label className="field">
+      {label}
+      <input className="input" type="number" min="0" value={scan.form[field] ?? 0} onChange={(e) => scan.edit(field, Number.parseInt(e.target.value) || 0)} />
+    </label>
+  );
+}
+
+export function Inputs({ scan }: { scan: Scan }) {
+  const [url, setUrl] = useState('');
+  const { platform, form } = scan;
+
+  return (
+    <div className="scan-inputs">
+      <form className="url-scan" onSubmit={(e) => { e.preventDefault(); if (url.trim()) { void scan.scanUrl(url); } }}>
+        <label className="field">
+          Public Instagram, X or Facebook profile link
+          <input className="input" type="text" placeholder="https://x.com/handle" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </label>
+        <button type="submit" className="btn" disabled={scan.busy !== null || !url.trim()}>
+          {scan.busy === 'url' ? <><span className="spinner" /> Scanning</> : 'Scan link'}
+        </button>
+      </form>
+
+      <div className="segmented" role="group" aria-label="Platform">
+        <button type="button" aria-pressed={platform === 'twitter'} onClick={() => scan.load('twitter')}>X</button>
+        <button type="button" aria-pressed={platform === 'meta'} onClick={() => scan.load('meta')}>Instagram and Facebook</button>
+      </div>
+
+      <fieldset className="samples">
+        <legend>Demo accounts, made up</legend>
+        {PRESET_ACCOUNTS.filter((p) => p.platform === platform).map((p) => (
+          <button type="button" key={p.id} className="sample" aria-pressed={scan.presetId === p.id} onClick={() => scan.load(platform, p.id)}>
+            <FormMark radii={axisRadii(p.features, platform)} size={44} />
+            <span><strong>{p.name}</strong><small>{p.description}</small></span>
+          </button>
+        ))}
+      </fieldset>
+
+      <form className="metrics" onSubmit={(e) => { e.preventDefault(); void scan.score(); }}>
+        <NumberInput scan={scan} field="followers" label="Followers" />
+        <NumberInput scan={scan} field="following" label="Following" />
+        <NumberInput scan={scan} field="post_count" label="Posts" />
+        {platform === 'twitter' ? (
+          <>
+            <NumberInput scan={scan} field="account_age_days" label="Account age, days" />
+            <label className="field">
+              Verified
+              <select className="input" value={form.verified || 0} onChange={(e) => scan.edit('verified', Number(e.target.value))}>
+                <option value={0}>No</option>
+                <option value={1}>Yes, verified badge</option>
+              </select>
+            </label>
+            <label className="field">
+              Handle
+              <input className="input mono" type="text" value={form.username || ''} onChange={(e) => scan.edit('username', e.target.value)} />
+            </label>
+          </>
+        ) : (
+          <>
+            <label className="field">
+              Profile picture
+              <select className="input" value={form.has_profile_pic || 0} onChange={(e) => scan.edit('has_profile_pic', Number(e.target.value))}>
+                <option value={0}>Default avatar</option>
+                <option value={1}>Own photo</option>
+              </select>
+            </label>
+            <NumberInput scan={scan} field="bio_length" label="Bio length, characters" />
+          </>
+        )}
+        <button type="submit" className="btn btn-primary metrics-go" disabled={scan.busy !== null}>
+          {scan.busy === 'score' ? <><span className="spinner" /> Scoring</> : 'Score account'}
+        </button>
+      </form>
+    </div>
+  );
+}

@@ -4,9 +4,16 @@ import { PRESET_ACCOUNTS } from '../presets';
 import type { Platform } from '../shape/geometry';
 import type { AccountFeatures, AnalyzeResponse } from '../types';
 import { useToasts } from '../ui/Toast';
+import { isUnread } from './link';
 
 /** A result together with exactly the inputs that produced it. */
-export interface Scored { result: AnalyzeResponse; features: AccountFeatures; platform: Platform }
+export interface Scored {
+  result: AnalyzeResponse;
+  features: AccountFeatures;
+  platform: Platform;
+  /** How a link scan got its numbers: 'unread' means the score is not about this account. */
+  link?: 'read' | 'unread';
+}
 
 export function useScan() {
   const [platform, setPlatform] = useState<Platform>('twitter');
@@ -49,23 +56,31 @@ export function useScan() {
     }
   };
 
-  const score = () => run('score', async () => {
-    const features: AccountFeatures = { ...form, platform };
-    return { result: await analyzeAccount(features), features, platform };
-  }, 'The scoring server did not answer. If it was asleep, wait a moment and score again.');
+  const score = () => {
+    if (![form.followers, form.following, form.post_count].every(Number.isFinite)) {
+      setError('Enter followers, following and posts first.');
+      return Promise.resolve();
+    }
+    return run('score', async () => {
+      const features: AccountFeatures = { ...form, platform };
+      return { result: await analyzeAccount(features), features, platform };
+    }, 'The scoring server did not answer. If it was asleep, wait a moment and score again.');
+  };
 
   const scanUrl = (url: string) => run('url', async () => {
     const result = await analyzeUrl(url);
-    const features = result.raw_features ?? form;
+    const raw = result.raw_features ?? { followers: 0, following: 0, post_count: 0 };
+    const unread = isUnread(raw);
     const found: Platform = result.platform === 'twitter' || result.platform === 'meta' ? result.platform : platform;
-    setForm(features);
+    // Leave the fields empty rather than showing stand-in numbers as this account's.
+    setForm(unread ? { username: result.username, followers: Number.NaN, following: Number.NaN, post_count: Number.NaN } : raw);
     setPlatform(found);
     setPresetId('');
-    return { result, features, platform: found };
+    return { result, features: raw, platform: found, link: unread ? 'unread' as const : 'read' as const };
   }, 'Could not scan that profile. The server may be offline or rate-limited.');
 
   const exportPdf = async () => {
-    if (!scored) { return; }
+    if (!scored || scored.link === 'unread') { return; }
     const username = scored.result.username || scored.features.username || 'target_profile';
     try {
       const blob = await downloadReport(username, scored.features, scored.result);
@@ -83,7 +98,7 @@ export function useScan() {
   };
 
   const openCase = async () => {
-    if (!scored || escalating) { return; }
+    if (!scored || scored.link === 'unread' || escalating) { return; }
     const { result, features } = scored;
     if (result.classification === 'REAL') { return; }
     setEscalating(true);

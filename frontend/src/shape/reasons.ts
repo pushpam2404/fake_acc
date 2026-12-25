@@ -26,6 +26,13 @@ export function supportsAccount(modelReasons: ReadonlyArray<string>): boolean {
   return modelReasons.length > 0 && SUPPORTS.test(modelReasons[0]);
 }
 
+// predict.py's stand-ins for when SHAP gives nothing: general sentences, in no particular order.
+const UNRANKED = /aligns with authentic human social benchmarks|healthy profile tenure|organic human operation|anomalous telemetry metrics/i;
+
+export function isRanked(modelReasons: ReadonlyArray<string>): boolean {
+  return !modelReasons.some((r) => UNRANKED.test(r));
+}
+
 const THREAT_PREFIX = 'Threat Forensics: ';
 
 /** URL scans put content findings ahead of the model's ranked reasons; only the latter are "strongest first". */

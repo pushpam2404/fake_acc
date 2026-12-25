@@ -1,6 +1,4 @@
 import { MediaAuditView } from '../MediaAuditView';
-import { NetworkGraph } from '../NetworkGraph';
-import { axisRadii } from '../shape/geometry';
 import { Toasts } from '../ui/Toast';
 import type { Health } from '../ui/useHealth';
 import { Inputs } from './Inputs';
@@ -9,12 +7,13 @@ import { Verdict } from './Verdict';
 import './scan.css';
 
 export function ScanView({ scan, health }: { scan: Scan; health: Health }) {
-  const result = scan.scored && !scan.stale ? scan.scored.result : null;
+  const current = scan.scored && !scan.stale && scan.scored.link !== 'unread' ? scan.scored : null;
+  const result = current?.result;
   return (
     <div className="scan">
       <Inputs scan={scan} />
       <Verdict scan={scan} health={health} />
-      {result && (
+      {current && result && (
         <div className="scan-extras">
           <MediaAuditView
             contentAnalysis={result.content_analysis}
@@ -24,7 +23,6 @@ export function ScanView({ scan, health }: { scan: Scan; health: Health }) {
             externalUrl={result.external_url}
             username={result.username}
           />
-          {result.network_graph && <NetworkGraph data={result.network_graph} targetRadii={scan.scored && axisRadii(scan.scored.features, scan.scored.platform)} />}
         </div>
       )}
       <Toasts toasts={scan.toasts.toasts} onDismiss={scan.toasts.dismiss} />

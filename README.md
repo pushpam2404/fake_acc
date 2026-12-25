@@ -15,7 +15,6 @@ You give it a profile's numbers (followers, following, posts, account age, bio l
 - **Two classifiers.** XGBoost on 13 features for Twitter/X and on 7 features for Instagram/Facebook ("meta"). Models are in `models/saved/`. Features are listed in `models/predict.py`.
 - **Explanations.** `models/predict.py` turns SHAP values into plain-language reasons.
 - **URL scan.** `POST /analyze/url` drives a headless Chromium (Playwright) or Instaloader to read a public profile, then adds caption similarity and identity checks (display name versus handle) from `backend/content_analyser.py`, which uses the `all-MiniLM-L6-v2` sentence-embedding model. This part needs network access, the platforms' pages as they are today, and often a logged-in session. I did not run it for this cleanup; see Limitations.
-- **Network graph.** `backend/network_analyser.py` builds a NetworkX graph of related accounts for the dashboard.
 - **Case workflow.** `backend/cases.py` keeps flagged accounts in SQLite and only lets a case move forward one step: flagged, under review, report sent, takedown confirmed. The cases that appear at first start come from `backend/seed_cases.py` and are made up.
 - **Batch CSV.** `demo_batch.csv` shows the expected columns.
 
@@ -42,7 +41,7 @@ The numbers are close but not identical to the recorded ones. I did not retrain,
 
 ```
 backend/            FastAPI app: main.py (routes), cases.py, schemas.py, scrapers, content_analyser.py,
-                    network_analyser.py, report_generator.py, session_manager.py
+                    report_generator.py, session_manager.py
 models/             predict.py (inference + SHAP), saved/ (models and scalers), experiments/, results.md
 feature_extractor/  builds the processed tables from data/raw
 data/               processed/ (tables used for training) and raw/ (source CSVs)

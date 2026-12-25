@@ -1,8 +1,13 @@
 .form { display: block; width: 100%; height: auto; overflow: visible; }
 .form > path { fill: var(--ink); }
-.form text { fill: currentColor; font-size: 13px; font-weight: 550; font-stretch: 80%; }
+/* Labels follow the points, so they carry a halo in the ground colour for when they cross the form. */
+.form text { fill: var(--ink); font-size: 15px; font-weight: 600; font-stretch: 80%; paint-order: stroke; stroke: var(--form-halo, var(--surface)); stroke-width: 5px; stroke-linejoin: round; }
+.form .form-caption { font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.form-label { transition: transform var(--slow) var(--ease); }
 .form-press circle { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
-.form-press text { fill: var(--ink); font-size: 12px; font-weight: 750; font-variant-numeric: tabular-nums; }
+.form-press .form-dot { fill: var(--surface); }
+.form-join { fill: none; stroke: var(--surface); stroke-width: 2; stroke-dasharray: 3 4; }
+.form-press text { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; stroke: none; }
 .form-press { animation: press var(--slow) var(--ease) both; }
 @keyframes press { from { opacity: 0; } to { opacity: 1; } }
 .form-mark { flex: none; fill: var(--ink); }

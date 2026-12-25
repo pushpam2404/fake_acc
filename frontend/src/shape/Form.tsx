@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AXIS_LABELS, SCALE, outline, polar, pressRadii, toPath } from './geometry';
 import type { Axis } from './geometry';
 import './form.css';
@@ -38,9 +39,35 @@ function useMembrane(target: Array<number>) {
   return { ref, initial };
 }
 
+/** Where a label sits: beyond its point (and any markers), above upper points and below lower ones. */
+function labelSpot(i: number, count: number, radius: number, marks: number, captioned: boolean): [number, number] {
+  const [, up] = polar(i, count, 1);
+  const [x, y] = polar(i, count, Math.max(72, radius * SCALE + marks));
+  return [x, y + (up < 0 ? (captioned ? -36 : -18) : 30)];
+}
+
+const moveTo = ([x, y]: [number, number]) => ({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)` });
+
+/** One reason's marker: numbered on its first feature, a plain dot joined to it on any other. */
+function PressMark({ rank, spots }: { rank: number; spots: Array<[number, number]> }) {
+  const [[x, y], ...others] = spots;
+  return (
+    <g className="form-press" style={{ animationDelay: `${rank * 90}ms` }}>
+      {others.map(([ox, oy]) => (
+        <g key={`${ox},${oy}`}>
+          <path className="form-join" d={`M${x},${y}Q${(x + ox) * 0.66},${(y + oy) * 0.66} ${ox},${oy}`} />
+          <circle className="form-dot" cx={ox} cy={oy} r="5" />
+        </g>
+      ))}
+      <circle cx={x} cy={y} r="11" />
+      <text x={x} y={y + 4.5} textAnchor="middle">{rank}</text>
+    </g>
+  );
+}
+
 /** The account portrait: a full-size, labelled, animated form with optional numbered pushes. */
 export function Form({
-  radii, axes, presses = [], dent = true, unlabelled = [], label,
+  radii, axes, presses = [], dent = true, unlabelled = [], captions = [], label, children,
 }: {
   radii: ReadonlyArray<number>;
   axes: ReadonlyArray<Axis>;
@@ -49,32 +76,37 @@ export function Form({
   dent?: boolean;
   /** axis indices with no input, from missingAxes() */
   unlabelled?: ReadonlyArray<number>;
+  /** a second line under each axis label, by axis index */
+  captions?: ReadonlyArray<string | undefined>;
   label: string;
+  /** extra SVG drawn over the outline, in its coordinates */
+  children?: ReactNode;
 }) {
   const pressed = dent ? presses.map((p) => p.axis) : [];
   const { ref, initial } = useMembrane(outline(radii, pressed));
   const edge = pressRadii(radii, pressed);
 
+  // Stack markers outward when several reasons land on one feature, clear of any grab points drawn as children.
+  const gap = children ? 30 : 12;
+  const stacked = new Map<number, number>();
+  const byRank = new Map<number, Array<[number, number]>>();
+  for (const { axis, rank } of presses) {
+    const n = stacked.get(axis) ?? 0;
+    stacked.set(axis, n + 1);
+    byRank.set(rank, [...(byRank.get(rank) ?? []), polar(axis, axes.length, edge[axis] * SCALE + gap + n * 24)]);
+  }
+
   return (
-    <svg className="form" viewBox="-245 -200 490 400" role="img" aria-label={label}>
+    <svg className="form" viewBox="-226 -250 452 500" role={children ? 'group' : 'img'} aria-label={label}>
       <path ref={ref} d={initial} />
-      {axes.map((axis, i) => {
-        const [x, y] = polar(i, axes.length, SCALE + 20);
-        const anchor = Math.abs(x) < 1 ? 'middle' : x > 0 ? 'start' : 'end';
-        const ranks = presses.filter((p) => p.axis === i).map((p) => p.rank);
-        const [px, py] = polar(i, axes.length, edge[i] * SCALE + 10);
-        return (
-          <g key={axis}>
-            {!unlabelled.includes(i) && <text x={x} y={y + 4} textAnchor={anchor}>{AXIS_LABELS[axis]}</text>}
-            {ranks.map((rank, n) => (
-              <g key={rank} className="form-press" style={{ animationDelay: `${rank * 90}ms` }}>
-                <circle cx={px} cy={py + n * 22} r="10" />
-                <text x={px} y={py + n * 22 + 4} textAnchor="middle">{rank}</text>
-              </g>
-            ))}
-          </g>
-        );
-      })}
+      {axes.map((axis, i) => !unlabelled.includes(i) && (
+        <g key={axis} className="form-label" data-axis={axis} style={moveTo(labelSpot(i, axes.length, edge[i], stacked.has(i) ? gap + 4 + ((stacked.get(i) ?? 1) - 1) * 24 : 0, Boolean(captions[i])))}>
+          <text textAnchor="middle">{AXIS_LABELS[axis]}</text>
+          {captions[i] && <text className="form-caption" y="17" textAnchor="middle">{captions[i]}</text>}
+        </g>
+      ))}
+      {[...byRank].map(([rank, spots]) => <PressMark key={rank} rank={rank} spots={spots} />)}
+      {children}
     </svg>
   );
 }
@@ -82,7 +114,7 @@ export function Form({
 /** Small still form for lists and fields of accounts. */
 export function FormMark({ radii, size = 40, className }: { radii: ReadonlyArray<number>; size?: number; className?: string }) {
   return (
-    <svg className={className ? `form-mark ${className}` : 'form-mark'} width={size} height={size} viewBox="-165 -165 330 330" aria-hidden="true">
+    <svg className={className ? `form-mark ${className}` : 'form-mark'} width={size} height={size} viewBox="-206 -206 412 412" aria-hidden="true">
       <path d={toPath(outline(radii))} />
     </svg>
   );

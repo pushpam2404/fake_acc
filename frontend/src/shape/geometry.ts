@@ -38,7 +38,7 @@ function axisValue(axis: Axis, f: AccountFeatures): number | null {
     }
     case 'age': {
       // Capped like photo and handle, so an old account doesn't become the one spike on an even shape.
-      return typeof f.account_age_days === 'number' ? 0.8 * logScale(f.account_age_days, 365) : null;
+      return typeof f.account_age_days === 'number' && f.account_age_days >= 0 ? 0.8 * logScale(f.account_age_days, 365) : null;
     }
     case 'photo': {
       return typeof f.has_profile_pic === 'number' ? (f.has_profile_pic ? 0.8 : 0) : null;
@@ -55,13 +55,18 @@ function axisValue(axis: Axis, f: AccountFeatures): number | null {
   }
 }
 
-const radius = (v: number) => 0.26 + 0.74 * v ** 1.5;
+export const radius = (v: number) => 0.26 + 0.74 * v ** 1.5;
+
+const axisValues = (features: AccountFeatures, platform: Platform) =>
+  AXES[platform].map((axis) => {
+    const v = axisValue(axis, features);
+    return Number.isNaN(v) ? null : v;
+  });
 
 /** Six radii (0 to 1), one per axis. This draws the inputs only, never a score. */
 export function axisRadii(features: AccountFeatures, platform: Platform): Array<number> {
-  const values = AXES[platform].map((axis) => axisValue(axis, features));
   // The power widens the gap between small and large, so disproportion reads at a glance.
-  const known = values.map((v) => (v === null ? null : radius(v)));
+  const known = axisValues(features, platform).map((v) => (v === null ? null : radius(v)));
   const n = known.length;
   // A missing input sits between its neighbours, so it adds neither a bulge nor a dent.
   return known.map((r, i) => r ?? ((known[(i + n - 1) % n] ?? NEUTRAL) + (known[(i + 1) % n] ?? NEUTRAL)) / 2);
@@ -69,7 +74,7 @@ export function axisRadii(features: AccountFeatures, platform: Platform): Array<
 
 /** Indices of the axes these features say nothing about; their labels are left off. */
 export function missingAxes(features: AccountFeatures, platform: Platform): Array<number> {
-  return AXES[platform].flatMap((axis, i) => (axisValue(axis, features) === null ? [i] : []));
+  return axisValues(features, platform).flatMap((v, i) => (v === null ? [i] : []));
 }
 
 export const NEUTRAL_RADII: Array<number> = Array.from({ length: 6 }, () => NEUTRAL);
@@ -85,7 +90,7 @@ export function outline(radii: ReadonlyArray<number>, pressed: ReadonlyArray<num
   return r.flatMap((a, i) => [a, ((a + r[(i + 1) % r.length]) / 2) * (1 - pinch)]);
 }
 
-export const SCALE = 160;
+export const SCALE = 200;
 
 export function polar(index: number, count: number, radius: number): [number, number] {
   const a = (index / count) * 2 * Math.PI - Math.PI / 2;

@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileDown, RotateCcw, Scale } from 'lucide-react';
-import { AXES, axisRadii, missingAxes } from '../shape/geometry';
-import type { Press } from '../shape/Form';
 import { Form } from '../shape/Form';
-import { reasonAxes, splitReasons, supportsAccount } from '../shape/reasons';
+import { reasonAxes } from '../shape/reasons';
 import { ErrorNote } from '../ui/States';
 import type { Health } from '../ui/useHealth';
 import { VERDICTS } from '../ui/verdict';
+import { readScan } from './reading';
 import type { Scan } from './useScan';
 
 const PLATFORM_NAMES = { twitter: 'X', meta: 'Instagram and Facebook' };
@@ -37,8 +36,20 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       </div>
     );
   }
-  const { result, platform } = scored;
+  const { result, platform, link } = scored;
   const { label, Icon } = VERDICTS[result.classification];
+  if (link === 'unread') {
+    return (
+      <div>
+        <h1>Profile not read</h1>
+        <p>
+          The link gave us no numbers. The server scored stand-ins anyway and said “{label}”, {result.risk_score.toFixed(1)} out of 100.
+          That is not about <span className="handle">@{result.username}</span>.
+        </p>
+        <p><strong>Type the real numbers in the fields, then score again.</strong></p>
+      </div>
+    );
+  }
   return (
     <div className="verdict">
       <h1><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
@@ -50,25 +61,23 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
           ? 'It combines the account numbers with the posts, bio and links.'
           : `Model confidence ${Math.round(result.confidence * 100)}%, ${PLATFORM_NAMES[platform]} model.`}
       </p>
+      {link === 'read' && (
+        <p>
+          {platform === 'twitter'
+            ? 'Numbers were read from the page. Account age isn’t, and posts counts only what was visible, so check the fields.'
+            : 'Numbers were read from the public page. Check them in the fields.'}
+        </p>
+      )}
     </div>
   );
 }
 
 /** The stage: the portrait, the verdict colour once one lands, and the ranked reasons that press on it. */
 export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
-  const { scored, stale, busy, form, platform, error } = scan;
-  const live = scored && !stale ? scored : null;
+  const { busy, error } = scan;
   const [picked, setPicked] = useState<number | null>(null);
   const ref = useRef<HTMLDivElement>(null);
-  const axes = AXES[live?.platform ?? platform];
-  const { model, content } = splitReasons(live?.result.reasons ?? []);
-  const chosen = picked !== null && picked < model.length ? picked : null;
-  const presses: Array<Press> = model.flatMap((reason, i) =>
-    chosen === null || chosen === i
-      ? reasonAxes(reason).flatMap((a) => (axes.includes(a) ? [{ axis: axes.indexOf(a), rank: i + 1 }] : []))
-      : [],
-  );
-  const radii = axisRadii(live?.features ?? form, live?.platform ?? platform);
+  const { live, unread, axes, model, content, ranked, chosen, presses, radii, unlabelled, dent } = readScan(scan, picked);
 
   useEffect(() => {
     // Only the stacked layout needs it: side by side, the stage is already on screen.
@@ -80,28 +89,39 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
   return (
     <div className="scan-result" ref={ref}>
       {error && <ErrorNote>{error}</ErrorNote>}
-      <section className="stage" data-verdict={live?.result.classification} data-busy={busy !== null} aria-live="polite">
+      <section className="stage" data-verdict={live?.result.classification} data-busy={busy !== null} data-unread={unread || undefined} aria-live="polite">
         <Headline scan={scan} health={health} />
         <Form
           radii={radii}
           axes={axes}
           presses={presses}
-          dent={!supportsAccount(model)}
-          unlabelled={missingAxes(live?.features ?? form, live?.platform ?? platform)}
-          label={`Shape of the account: ${axes.join(', ')}. ${live ? VERDICTS[live.result.classification].label : 'Not scored.'}`}
+          dent={dent}
+          unlabelled={unlabelled}
+          label={`Shape of the account: ${axes.join(', ')}. ${live ? VERDICTS[live.result.classification].label : unread ? 'Not read.' : 'Not scored.'}`}
         />
       </section>
+
+      {unread && (
+        <div className="actions">
+          <button type="button" className="btn" onClick={scan.reset}><RotateCcw size={16} /> Clear result</button>
+          <p className="muted">Cases and PDF reports need a score from real numbers.</p>
+        </div>
+      )}
 
       {live && (
         <>
           <section className="panel reasons">
-            <h2>Why, strongest first</h2>
-            <p className="muted">From the model’s SHAP explanation. Pick one to see its push alone.</p>
+            <h2>{ranked ? 'Why, strongest first' : 'Why'}</h2>
+            <p className="muted">
+              {ranked
+                ? 'From the model’s SHAP explanation. Pick one to see its push alone.'
+                : 'The model did not rank its reasons for this one, so these are general notes.'}
+            </p>
             <ol>
               {model.map((reason, i) => (
                 <li key={reason}>
-                  <button type="button" aria-pressed={chosen === i} onClick={() => setPicked(chosen === i ? null : i)}>
-                    <span className="rank tnum">{i + 1}</span>
+                  <button type="button" disabled={!ranked} aria-pressed={chosen === i} onClick={() => setPicked(chosen === i ? null : i)}>
+                    {ranked && <span className="rank tnum">{i + 1}</span>}
                     <span>{reason}{reasonAxes(reason).every((a) => !axes.includes(a)) && <small>Not part of the shape.</small>}</span>
                   </button>
                 </li>

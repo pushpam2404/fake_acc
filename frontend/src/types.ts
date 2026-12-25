@@ -1,4 +1,3 @@
-import type { GraphData } from './graphLayout';
 export interface AccountFeatures {
   followers: number;
   following: number;
@@ -17,6 +16,8 @@ export interface AccountFeatures {
   bio_length?: number;
   username?: string;
   platform?: "auto" | "twitter" | "meta";
+  /** Sent back by a link scan whose page reader failed. */
+  scrape_success?: boolean;
 }
 
 export interface PostMediaItem {
@@ -58,7 +59,6 @@ export interface AnalyzeResponse {
   username?: string;
   display_name?: string;
   raw_features?: AccountFeatures;
-  network_graph?: GraphData;
   content_analysis?: ContentAnalysis;
   posts?: Array<PostMediaItem>;
   avatar_url?: string;

@@ -14,7 +14,7 @@ from typing import Dict, Any
 
 from backend.facebook_scraper import FacebookScraper
 from backend.instagram_scraper import InstagramScraper
-from backend.scraper_base import ProfileScraper, parse_platform_and_handle
+from backend.scraper_base import ProfileScraper, blank_profile, parse_platform_and_handle
 from backend.twitter_scraper import TwitterScraper
 
 logger = logging.getLogger("PlaywrightScraper")
@@ -38,21 +38,4 @@ async def scrape_with_playwright(url: str) -> Dict[str, Any]:
     if scraper:
         return await scraper.scrape(url)
 
-    # Unknown platform — return minimal safe default
-    logger.warning(f"Unknown platform for URL: {url}")
-    return {
-        "username": handle,
-        "platform": "auto",
-        "display_name": None,
-        "bio": "",
-        "external_url": None,
-        "avatar_url": None,
-        "followers": 0,
-        "following": 0,
-        "post_count": 0,
-        "has_profile_pic": 0,
-        "bio_length": 0,
-        "posts": [],
-        "scrape_success": False,
-        "scraper_engine": "Unknown platform",
-    }
+    return blank_profile(handle, "auto")

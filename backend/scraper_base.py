@@ -38,6 +38,34 @@ def parse_platform_and_handle(url: str) -> Tuple[str, str]:
     return "auto", clean
 
 
+COUNT = r"(\d[\d,.]*\s*[KMB]?)"
+
+
+def parse_count(text: str) -> Optional[int]:
+    """'1.2K', '3M' or '450,000' as a number, or None when it isn't one."""
+    m = re.fullmatch(r"\s*(\d[\d,.]*?)[.,]?\s*([KMB]?)\s*", text, re.IGNORECASE)
+    if not m:
+        return None
+    scale = {"": 1, "K": 1_000, "M": 1_000_000, "B": 1_000_000_000}[m.group(2).upper()]
+    try:
+        return round(float(m.group(1).replace(",", "")) * scale)
+    except ValueError:
+        return None
+
+
+def find_count(text: Optional[str], label: str) -> Optional[int]:
+    """The number written in front of `label`, as in '863K Followers'."""
+    m = re.search(rf"{COUNT}\s*{label}\b", text or "", re.IGNORECASE)
+    return parse_count(m.group(1)) if m else None
+
+
+def blank_profile(handle: str, platform: str) -> Dict[str, Any]:
+    """Nothing read yet. None means "the page didn't show it", so 0 always means a real zero."""
+    fields = ("display_name", "bio", "external_url", "avatar_url", "followers", "following", "post_count",
+              "verified", "has_profile_pic", "bio_length", "description_length", "account_age_days")
+    return {"username": handle, "platform": platform, "posts": [], **dict.fromkeys(fields)}
+
+
 class ProfileScraper(ABC):
     """One scraper per platform: `scrape(url)` returns the standardised profile features."""
 

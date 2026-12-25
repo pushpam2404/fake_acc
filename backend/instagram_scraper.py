@@ -1,26 +1,12 @@
-"""
-instagram_scraper.py
-=====================
-Instagram profile scraper with two complementary strategies:
+"""Instagram profile reader.
 
-Strategy 1 — Playwright with storageState session (Primary):
-  Loads a saved logged-in browser session, navigates to the profile,
-  and extracts: display name, bio, followers, following, post count,
-  avatar, external URL, and the post grid (images + captions).
-  This works on any public profile when a valid session is available.
-
-Strategy 2 — Instaloader with sessionid cookie (Fallback):
-  If Playwright hits a CAPTCHA or timeout, uses Instaloader authenticated
-  with the sessionid cookie extracted from the same storageState JSON.
-  Returns structured profile metadata (bio, follower counts, post count).
-  No DOM scraping needed — Instaloader uses Instagram's private API.
-
-No session available:
-  Returns scrape_success=False so main.py falls back to OSINT heuristics.
+Opens the public page (with the saved login, if there is one) and reads its meta tags, bio, picture,
+link and recent posts. If that shows no counts and there is a saved login, asks Instaloader instead.
 """
 
-import re
+import asyncio
 import logging
+import re
 from typing import Dict, Any, Optional, List
 
 try:
@@ -33,7 +19,9 @@ try:
 except ImportError:
     async_playwright = None
 
-from backend.scraper_base import ProfileScraper, first_match, safe_attr, safe_text, PlaywrightError
+from backend.scraper_base import (
+    PlaywrightError, ProfileScraper, blank_profile, find_count, first_match, safe_attr, safe_text,
+)
 from backend.session_manager import get_session_path, extract_instagram_session_id
 
 logger = logging.getLogger("InstagramScraper")
@@ -52,28 +40,28 @@ _USER_AGENT = (
 )
 
 
-def _parse_count(text: str) -> int:
-    if not text:
-        return 0
-    text = text.replace(",", "").strip().upper()
-    try:
-        if "K" in text:
-            return int(float(text.replace("K", "")) * 1_000)
-        if "M" in text:
-            return int(float(text.replace("M", "")) * 1_000_000)
-        if "B" in text:
-            return int(float(text.replace("B", "")) * 1_000_000_000)
-        return int(float(text))
-    except (ValueError, TypeError):
-        return 0
+# The grey silhouette Instagram shows for accounts without a picture.
+_DEFAULT_AVATAR = "44884218_345707102882519"
 
 
-def _is_login_wall(html: str) -> bool:
-    signals = [
-        '"loginPage"', "Log in to Instagram",
-        "You need to log in", "loginForm",
-    ]
-    return any(s.lower() in html.lower() for s in signals)
+def read_meta_tags(title: Optional[str], og_description: Optional[str], description: Optional[str]) -> Dict[str, Any]:
+    """Instagram puts the counts, name and bio in the page's meta tags, even for visitors who aren't logged in.
+
+    og:title        Name (@handle) • Instagram photos and videos
+    og:description  863K Followers, 104 Following, 1,116 Posts - See Instagram photos and videos from ...
+    description     863K Followers, ... Posts - Name (@handle) on Instagram: "the bio"
+    """
+    found: Dict[str, Any] = {}
+    counts = og_description or description
+    for field, label in (("followers", "Followers?"), ("following", "Following"), ("post_count", "Posts?")):
+        found[field] = find_count(counts, label)
+    name = re.match(r"^(.+?)\s*\(@", title or "")
+    if name:
+        found["display_name"] = name.group(1).strip()
+    if found["followers"] is not None and description:
+        bio = re.search(r'on Instagram: "(.*)"\s*$', description, re.DOTALL)
+        found["bio"] = bio.group(1).strip() if bio else ""
+    return found
 
 
 def _decode_instagram_redirect(url: str) -> str:
@@ -90,19 +78,7 @@ def _decode_instagram_redirect(url: str) -> str:
 
 async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[str, Any]:
     """Playwright-based scrape of an Instagram profile."""
-    result: Dict[str, Any] = {
-        "scrape_success": False,
-        "followers": 0,
-        "following": 0,
-        "post_count": 0,
-        "bio": "",
-        "bio_length": 0,
-        "display_name": None,
-        "avatar_url": None,
-        "external_url": None,
-        "has_profile_pic": 0,
-        "posts": [],
-    }
+    result = blank_profile(handle, "meta")
 
     target_url = f"https://www.instagram.com/{handle}/"
 
@@ -135,57 +111,20 @@ async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[s
             except PlaywrightError as e:
                 logger.debug("Escape press failed: %s", e)
 
-            html = await page.content()
-            if _is_login_wall(html) and not session_path:
-                logger.warning(f"Instagram login wall for @{handle} — no session available")
-                await browser.close()
-                return result
+            result.update(read_meta_tags(
+                await safe_attr(page, 'meta[property="og:title"]', "content"),
+                await safe_attr(page, 'meta[property="og:description"]', "content"),
+                await safe_attr(page, 'meta[name="description"]', "content"),
+            ))
 
-            # og: meta and meta description are the most reliable across layouts
-            og_title = await safe_attr(page, 'meta[property="og:title"]', "content")
-            if og_title:
-                # og:title format: "Username (@handle) • Instagram"
-                name_match = re.match(r"^(.+?)\s*\(@", og_title)
-                if name_match:
-                    result["display_name"] = name_match.group(1).strip()
-                else:
-                    result["display_name"] = og_title.replace("• Instagram", "").strip()
-
-            meta_desc = await safe_attr(
-                page, 'meta[name="description"], meta[property="og:description"]', "content"
-            )
-            if meta_desc:
-                # "N Followers, N Following, N Posts — See Instagram photos..."
-                m = re.search(
-                    r"([\d,\.KkMm]+)\s*Followers?,\s*([\d,\.KkMm]+)\s*Following,\s*([\d,\.KkMm]+)\s*Posts?",
-                    meta_desc,
-                )
-                if m:
-                    result["followers"] = _parse_count(m.group(1))
-                    result["following"] = _parse_count(m.group(2))
-                    result["post_count"] = _parse_count(m.group(3))
-                    result["scrape_success"] = True
-                # Also extract bio text (everything after " — ")
-                if " — " in meta_desc:
-                    bio_part = meta_desc.split(" — ", 1)[1]
-                    if len(bio_part) > 5:
-                        result["bio"] = bio_part
-                        result["bio_length"] = len(bio_part)
-                        result["scrape_success"] = True
-
-            # DOM bio (more complete than meta description)
-            for bio_sel in [
-                'header section div._aa_c',
-                'header div[dir="auto"]',
-                'section > div > span[dir="auto"]',
-                'header section span._ap3a',
-            ]:
-                text = await safe_text(page, bio_sel)
-                if text is not None and len(text.strip()) > 5:
-                    result["bio"] = text.strip()
-                    result["bio_length"] = len(text.strip())
-                    result["scrape_success"] = True
-                    break
+            if result["bio"] is None:
+                for bio_sel in ('header section div._aa_c', 'header section span._ap3a'):
+                    text = await safe_text(page, bio_sel)
+                    if text:
+                        result["bio"] = text.strip()
+                        break
+            if result["bio"] is not None:
+                result["bio_length"] = len(result["bio"])
 
             # External URL
             for link_sel in [
@@ -198,17 +137,10 @@ async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[s
                     result["external_url"] = _decode_instagram_redirect(href)
                     break
 
-            # Avatar
-            for av_sel in [
-                'img[alt*="profile picture"]',
-                'img[alt*="avatar"]',
-                'header img',
-            ]:
-                src = await safe_attr(page, av_sel, "src")
-                if src:
-                    result["avatar_url"] = src
-                    result["has_profile_pic"] = 1
-                    break
+            src = await safe_attr(page, 'meta[property="og:image"]', "content") or await safe_attr(page, "header img", "src")
+            if src:
+                result["avatar_url"] = src
+                result["has_profile_pic"] = int(_DEFAULT_AVATAR not in src and "/rsrc.php/" not in src)
 
             # Post grid
             try:
@@ -225,7 +157,7 @@ async def _playwright_scrape(handle: str, session_path: Optional[str]) -> Dict[s
                         posts.append({
                             "id": f"post_{i+1}",
                             "thumbnail_url": src,
-                            "caption": alt if len(alt) > 5 else f"Post from @{handle}",
+                            "caption": alt,
                             "likes": 0,
                             "comments": 0,
                             "timestamp": "Recent",
@@ -267,7 +199,7 @@ def _instaloader_scrape(handle: str, session_id: str) -> Optional[Dict[str, Any]
         })
         profile = instaloader.Profile.from_username(L.context, handle)
         has_pic = 1
-        if not profile.profile_pic_url or "default" in profile.profile_pic_url:
+        if not profile.profile_pic_url or _DEFAULT_AVATAR in profile.profile_pic_url:
             has_pic = 0
         return {
             "followers": profile.followers,
@@ -278,7 +210,6 @@ def _instaloader_scrape(handle: str, session_id: str) -> Optional[Dict[str, Any]
             "has_profile_pic": has_pic,
             "avatar_url": profile.profile_pic_url,
             "display_name": profile.full_name,
-            "scrape_success": True,
         }
     except Exception as e:
         logger.warning(f"Instaloader fallback failed for @{handle}: {e}")
@@ -290,52 +221,13 @@ async def scrape_instagram(url: str, handle: str) -> Dict[str, Any]:
     Main Instagram scraper entry point.
     Returns a standardised profile dict.
     """
-    base: Dict[str, Any] = {
-        "username": handle,
-        "platform": "meta",
-        "display_name": None,
-        "bio": "",
-        "external_url": None,
-        "avatar_url": None,
-        "followers": 0,
-        "following": 0,
-        "post_count": 0,
-        "has_profile_pic": 0,
-        "bio_length": 0,
-        "posts": [],
-        "scrape_success": False,
-        "scraper_engine": "Instagram Playwright (session-injected)",
-    }
-
     session_path = get_session_path("instagram")
+    profile = await _playwright_scrape(handle, session_path)
     session_id = extract_instagram_session_id("instagram")
-
-    # --- Strategy 1: Playwright ---
-    pw_result = await _playwright_scrape(handle, session_path)
-    base.update({k: v for k, v in pw_result.items() if v not in (None, "", 0, [], False)})
-    if pw_result.get("scrape_success"):
-        base["scrape_success"] = True
-
-    # --- Strategy 2: Instaloader fallback if Playwright didn't get counts ---
-    if not base["scrape_success"] and session_id:
-        il_result = _instaloader_scrape(handle, session_id)
-        if il_result:
-            base.update({k: v for k, v in il_result.items() if v not in (None, "", 0, [], False)})
-            base["scrape_success"] = il_result.get("scrape_success", False)
-            base["scraper_engine"] = "Instagram Instaloader (session-cookie fallback)"
-
-    if not base["scrape_success"]:
-        if not session_path:
-            base["scraper_engine"] = "Instagram (No session — connect in Settings)"
-        else:
-            base["scraper_engine"] = "Instagram (Session may be expired — reconnect in Settings)"
-
-    logger.info(
-        f"Instagram scrape done for @{handle}: "
-        f"success={base['scrape_success']}, followers={base['followers']}, "
-        f"display_name={base['display_name']}"
-    )
-    return base
+    if profile["followers"] is None and session_id:
+        profile.update(await asyncio.to_thread(_instaloader_scrape, handle, session_id) or {})
+    logger.info("Instagram @%s: followers=%s following=%s", handle, profile["followers"], profile["following"])
+    return profile
 
 
 class InstagramScraper(ProfileScraper):

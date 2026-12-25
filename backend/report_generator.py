@@ -1,6 +1,10 @@
 import os
 from datetime import datetime
+
+import pandas as pd
 from fpdf import FPDF
+
+from models.features import build_features
 
 class ForensicThreatReport(FPDF):
     def header(self):
@@ -121,25 +125,30 @@ def build_pdf_report(username: str, features: dict, prediction: dict) -> bytes:
     pdf.set_text_color(17, 24, 39)
     
     # Custom values formatted nicely
+    scored = build_features(pd.DataFrame([features]), prediction["platform"].lower()).iloc[0]
+
+    def shown(name: str) -> str:
+        value = scored[name]
+        return "Unknown" if pd.isna(value) else f"{value:,.2f}".rstrip("0").rstrip(".")
+
     metrics = [
-        ("Follower Count", str(features.get("followers", 0)), "Variable (>100 usually for active humans)"),
-        ("Following Count", str(features.get("following", 0)), "Variable (Ratio balanced with followers)"),
-        ("Post Count (Total)", str(features.get("post_count", 0)), "Regular posting density"),
-        ("Follower-Following Ratio", f"{round(features.get('follower_following_ratio', 0.0), 3)}", "Balanced (~0.5 - 10.0 range)"),
-        ("Reputation Score", f"{round(features.get('reputation_score', 0.0), 3)}", "Between 0.3 and 0.8"),
+        ("Follower Count", shown("followers"), "Variable (>100 usually for active humans)"),
+        ("Following Count", shown("following"), "Variable (Ratio balanced with followers)"),
+        ("Post Count (Total)", shown("post_count"), "Regular posting density"),
+        ("Follower-Following Ratio", shown("follower_following_ratio"), "Balanced (~0.5 - 10.0 range)"),
     ]
     
     if prediction['platform'].lower() == "twitter":
         metrics.extend([
-            ("Account Age (Days)", str(features.get("account_age_days", -1)), "Longer age builds trust (>30 days)"),
-            ("Posts Per Day", f"{round(features.get('posts_per_day', 0.0), 2)}", "Low frequency (~0.1 - 5.0 posts/day)"),
-            ("Username Length", str(features.get("username_length", 0)), "Human names (8-15 characters)"),
-            ("Digits in Username", str(features.get("digits_in_username", 0)), "Low digital concentration (< 2 digits)")
+            ("Account Age (Days)", shown("account_age_days"), "Longer age builds trust (>30 days)"),
+            ("Posts Per Day", shown("posts_per_day"), "Low frequency (~0.1 - 5.0 posts/day)"),
+            ("Username Length", shown("username_length"), "Human names (8-15 characters)"),
+            ("Digits in Username", shown("digits_in_username"), "Low digital concentration (< 2 digits)")
         ])
     else:
         metrics.extend([
-            ("Profile Picture Presence", "YES" if features.get("has_profile_pic", 0) == 1 else "NO", "Highly present (99% humans have one)"),
-            ("Bio Length", str(features.get("bio_length", 0)), "Detailed bio (average 30-100 characters)")
+            ("Profile Picture Presence", {"1": "YES", "0": "NO"}.get(shown("has_profile_pic"), "Unknown"), "Highly present (99% humans have one)"),
+            ("Has a Bio", {"1": "YES", "0": "NO"}.get(shown("has_bio"), "Unknown"), "Most real accounts have one")
         ])
         
     for label, val, ref in metrics:

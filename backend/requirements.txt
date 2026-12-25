@@ -1,13 +1,11 @@
 # Versions below are the ones the tests were run with (Python 3.12).
-# The pickled models in models/saved/ were written by xgboost/scikit-learn, so keep those two in step.
+# models/saved/*.json was written by this xgboost version; retrain (models/train.py) after changing it.
 fastapi==0.162.0
 uvicorn==0.54.0
 scikit-learn==1.9.1
 xgboost==3.4.1
-joblib==1.6.0
 pandas==3.1.0
 numpy==2.5.4
-shap==0.54.1
 python-multipart==0.0.32
 fpdf2==2.8.9
 instaloader==4.15.5

@@ -3,9 +3,9 @@ import os
 import io
 import logging
 import pandas as pd
-import numpy as np
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -16,7 +16,9 @@ from backend.schemas import (
     AccountFeatures, AnalyzeResponse, BatchRequest, ReportRequest, UrlRequest,
     SessionCaptureRequest, SessionImportRequest, SessionStatusResponse, PlatformSessionInfo,
 )
-from backend.scoring import ScoringError, score_account
+from backend.scoring import ScoringError, add_content_risk, score_account
+from backend.scraper_base import parse_platform_and_handle
+from models.features import RAW_COLUMNS
 from models.predict import resolve_platform
 from backend.report_generator import build_pdf_report
 from backend.session_manager import get_all_session_status, save_session, revoke_session, parse_and_import_session
@@ -62,9 +64,7 @@ def analyze(features: AccountFeatures):
     try:
         result = score_account(features.model_dump())
     except ScoringError as e:
-        raise HTTPException(status_code=500, detail=str(e))
-    except HTTPException:
-        raise
+        raise HTTPException(status_code=422, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Prediction failed: {str(e)}")
     return result
@@ -88,15 +88,15 @@ async def analyze_batch_csv(file: UploadFile = File(...)):
     content = await file.read()
     try:
         df = pd.read_csv(io.BytesIO(content))
-        df = df.replace([np.inf, -np.inf], 0).fillna(0)
-        
+        platform = resolve_platform(dict.fromkeys(df.columns))
+
         results = []
-        for _, row in df.iterrows():
-            features = row.to_dict()
-            account_id = features.pop("username", features.pop("account_id", "Unknown Account"))
-            features.pop("is_fake", None)
-            features.pop("platform", None)
-            
+        for i, row in enumerate(df.to_dict("records"), 1):
+            # A blank cell is unknown, not zero.
+            features = {k: v for k, v in row.items() if pd.notna(v)}
+            account_id = features.get("username", features.pop("account_id", f"row {i}"))
+            features["platform"] = platform
+
             try:
                 results.append({**score_account(features), "account_id": str(account_id)})
             except Exception as e:
@@ -118,115 +118,63 @@ def export_report(payload: ReportRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Failed to generate report: {str(e)}")
 
-_SCRAPED_FEATURES = ("followers", "following", "post_count", "has_profile_pic", "bio_length")
-_NON_MODEL_FIELDS = (
-    "username", "platform", "bio", "posts", "avatar_url",
-    "external_url", "scraper_engine", "scrape_success", "display_name",
-)
-
-
-async def _scrape_profile(url: str) -> tuple[dict, dict]:
-    """Scrape the profile. Returns (playwright_data, features); OSINT fills in only
-    when Playwright could not read the real DOM."""
+async def _read_profile(url: str) -> dict:
+    """What the page showed. Anything it didn't show is None. X and Facebook have one reader each;
+    Instagram has a second try through Instaloader."""
     try:
-        playwright_data = await scrape_with_playwright(url)
+        profile = await scrape_with_playwright(url)
     except Exception as e:
-        logger.warning("Playwright scrape notice: %s", e)
-        playwright_data = {}
-
-    osint_features = {}
-    if not playwright_data.get("scrape_success", False):
-        try:
-            osint_features = scrape_profile_data(url)
-        except Exception:
-            osint_features = {}
-
-    features = {
-        **osint_features,
-        **{k: v for k, v in playwright_data.items() if k in _SCRAPED_FEATURES and v is not None},
-    }
-    features["username"] = playwright_data.get("username") or osint_features.get("username", "unknown_user")
-    features["platform"] = playwright_data.get("platform") or osint_features.get("platform", "auto")
-    return playwright_data, features
+        logger.warning("Could not read %s: %s", url, e)
+        profile = {}
+    if profile.get("followers") is None or profile.get("following") is None:
+        second = await run_in_threadpool(scrape_profile_data, url)
+        profile = {**profile, **{k: v for k, v in second.items() if v is not None}}
+    return profile
 
 
-def _fused_risk(tabular_score: float, content_score: float) -> float:
-    """60/40 style blend: the more threatening the content, the more it dominates."""
-    if content_score >= 60:
-        return round(max(tabular_score, (tabular_score * 0.40) + (content_score * 0.60)), 2)
-    if content_score >= 35:
-        return round((tabular_score * 0.50) + (content_score * 0.50), 2)
-    return round((tabular_score * 0.70) + (content_score * 0.30), 2)
-
-
-def _fuse_content(result: dict, playwright_data: dict, features: dict) -> None:
-    """Run the multimodal content analysis and fold it into the tabular `result` in place."""
-    username = features["username"]
-    bio_text = playwright_data.get("bio") or ""
-    external_url = playwright_data.get("external_url")
-    posts = playwright_data.get("posts", [])
-    avatar_url = playwright_data.get("avatar_url")
-
-    content_analysis = analyze_multimodal_content(
-        bio=bio_text,
-        external_url=external_url,
-        posts=posts,
-        avatar_url=avatar_url,
-        username=username,
-        display_name=playwright_data.get("display_name"),
-        followers=features.get("followers", 0),
-        post_count=features.get("post_count", 0),
+def _add_content(result: dict, profile: dict) -> None:
+    """Check the bio, posts, name and links that were read, and fold them into `result` in place."""
+    content = analyze_multimodal_content(
+        bio=profile.get("bio") or "",
+        external_url=profile.get("external_url"),
+        posts=profile.get("posts") or [],
+        avatar_url=profile.get("avatar_url"),
+        username=profile["username"],
+        display_name=profile.get("display_name"),
+        followers=profile["followers"],
+        post_count=profile.get("post_count"),
     )
-
-    unified_risk = _fused_risk(result["risk_score"], content_analysis["content_risk_score"])
-
-    result["content_analysis"] = content_analysis
-    result["posts"] = posts
-    result["avatar_url"] = avatar_url
-    result["bio"] = bio_text
-    result["external_url"] = external_url
-    result["multimodal_risk_score"] = unified_risk
-    result["risk_score"] = unified_risk
-
-    if unified_risk >= 65.0:
-        result["classification"] = "FAKE"
-        dyn_conf = unified_risk / 100.0
-    elif unified_risk >= 35.0:
-        result["classification"] = "SUSPICIOUS"
-        dyn_conf = 0.50 + abs(unified_risk / 100.0 - 0.50)
-    else:
-        result["classification"] = "REAL"
-        dyn_conf = 1.0 - unified_risk / 100.0
-    result["confidence"] = float(round(float(np.clip(dyn_conf, 0.51, 0.9999)), 4))
-
-    # Prepend content/threat forensic reasons if any threats detected
-    for forensic in reversed(content_analysis.get("forensic_reasons", [])):
-        if "authentic" not in forensic.lower() and forensic not in result["reasons"]:
-            result["reasons"].insert(0, f"In the posts and bio: {forensic}")
+    result["content_analysis"] = content
+    add_content_risk(result, content["content_risk_score"])
+    for finding in reversed(content["forensic_reasons"]):
+        if content["content_risk_score"] > 0:
+            result["reasons"].insert(0, f"In the posts and bio: {finding}")
 
 
 @app.post("/analyze/url")
 async def analyze_url(payload: UrlRequest):
+    """Read a public profile and score it. When the page doesn't show both followers and following,
+    `classification` is null and `raw_features` holds whatever was read."""
+    platform, handle = parse_platform_and_handle(payload.url)
+    if platform == "auto":
+        raise HTTPException(status_code=400, detail="That is not an Instagram, X or Facebook profile link.")
+
+    profile = {"username": handle, **await _read_profile(payload.url)}
+    model_platform = "twitter" if platform == "twitter" else "meta"
+    features = {k: profile.get(k) for k in ("username", *RAW_COLUMNS[model_platform])}
+    page = {
+        "username": handle,
+        "raw_features": {**features, "platform": model_platform},
+        **{k: profile.get(k) for k in ("display_name", "posts", "avatar_url", "bio", "external_url")},
+    }
     try:
-        playwright_data, features = await _scrape_profile(payload.url)
+        result = score_account(page["raw_features"])
+    except ScoringError:
+        return {**page, "platform": model_platform, "risk_score": None, "classification": None,
+                "confidence": None, "reasons": []}
+    _add_content(result, profile)
+    return {**result, **page}
 
-        model_input = {k: v for k, v in features.items() if k not in _NON_MODEL_FIELDS}
-        try:
-            # Pick the model before score_account drops None values, as this path always has.
-            platform = resolve_platform(model_input, features["platform"])
-            result = score_account({**model_input, "platform": platform})
-        except ScoringError as e:
-            raise HTTPException(status_code=500, detail=str(e))
-
-        result["username"] = features["username"]
-        result["display_name"] = playwright_data.get("display_name")
-        result["raw_features"] = features
-
-        _fuse_content(result, playwright_data, features)
-
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
 
 @app.post("/analyze/deep")
 async def analyze_deep(payload: UrlRequest):

@@ -1,19 +1,11 @@
-"""
-twitter_scraper.py
-==================
-Twitter / X profile scraper using Playwright with storageState session injection.
+"""X profile reader.
 
-With a valid session:
-  - Extracts real follower/following counts, display name, bio, verified badge,
-    tweets, and avatar directly from the authenticated DOM.
-
-Without a session (or expired session):
-  - Falls back to parsing what's visible in meta description tags (limited),
-    then marks scrape_success=False so main.py uses OSINT heuristics.
+X only shows profiles to logged-in visitors (others get a 403 or a login page), so this needs a saved login.
 """
 
-import re
 import logging
+import re
+from datetime import datetime
 from typing import Dict, Any, Optional
 
 try:
@@ -21,7 +13,9 @@ try:
 except ImportError:
     async_playwright = None
 
-from backend.scraper_base import ProfileScraper, first_match, safe_attr, safe_text, PlaywrightError
+from backend.scraper_base import (
+    PlaywrightError, ProfileScraper, blank_profile, find_count, first_match, safe_attr, safe_text,
+)
 from backend.session_manager import get_session_path
 
 logger = logging.getLogger("TwitterScraper")
@@ -40,21 +34,13 @@ _USER_AGENT = (
 )
 
 
-def _parse_count(text: str) -> int:
-    """Parse '1.2K', '3M', '450,000' → int."""
-    if not text:
-        return 0
-    text = text.replace(",", "").strip().upper()
+def _days_since_joining(text: Optional[str]) -> Optional[int]:
+    """'Joined March 2019' as days, counted from the first of that month."""
+    m = re.search(r"([A-Z][a-z]+ \d{4})", text or "")
     try:
-        if "K" in text:
-            return int(float(text.replace("K", "")) * 1_000)
-        if "M" in text:
-            return int(float(text.replace("M", "")) * 1_000_000)
-        if "B" in text:
-            return int(float(text.replace("B", "")) * 1_000_000_000)
-        return int(float(text))
-    except (ValueError, TypeError):
-        return 0
+        return (datetime.now() - datetime.strptime(m.group(1), "%B %Y")).days if m else None
+    except ValueError:
+        return None
 
 
 def _is_login_wall(url: str) -> bool:
@@ -67,27 +53,7 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
     Scrapes a Twitter/X profile using Playwright with session injection.
     Returns a standardised profile dict.
     """
-    base: Dict[str, Any] = {
-        "username": handle,
-        "platform": "twitter",
-        "display_name": None,
-        "bio": "",
-        "external_url": None,
-        "avatar_url": None,
-        "followers": 0,
-        "following": 0,
-        "post_count": 0,
-        "verified": 0,
-        "has_profile_pic": 0,
-        "bio_length": 0,
-        "description_length": 0,
-        "has_url": 0,
-        "account_age_days": -1,
-        "posts": [],
-        "scrape_success": False,
-        "scraper_engine": "Twitter Playwright (session-injected)",
-    }
-
+    base = blank_profile(handle, "twitter")
     session_path = get_session_path("twitter")
     target_url = f"https://x.com/{handle}"
 
@@ -117,7 +83,6 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
             current_url = page.url
             if _is_login_wall(current_url):
                 logger.warning(f"Twitter session expired or missing for @{handle} — login wall detected")
-                base["scraper_engine"] = "Twitter (Session Expired — reconnect in Settings)"
                 await browser.close()
                 return base
 
@@ -132,42 +97,20 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
             bio = await safe_text(page, '[data-testid="UserDescription"]')
             if bio is not None:
                 base["bio"] = bio
-                base["bio_length"] = len(bio)
                 base["description_length"] = len(bio)
-                base["scrape_success"] = True
+            elif raw is not None:
+                base["description_length"] = 0
 
-            # Following / followers: stat anchor links in the profile header
-            following = await safe_text(page, f'a[href="/{handle}/following"] span span')
-            if following is not None:
-                base["following"] = _parse_count(following)
-                base["scrape_success"] = True
-
-            # verified_followers first, then /followers
-            followers = await safe_text(
-                page,
-                f'a[href="/{handle}/verified_followers"] span span, '
-                f'a[href="/{handle}/followers"] span span',
-            )
-            if followers is not None:
-                base["followers"] = _parse_count(followers)
-                base["scrape_success"] = True
-
-            # Meta description fallback if DOM counts didn't work
-            if base["followers"] == 0:
-                meta = await safe_attr(page, 'meta[name="description"]', "content")
-                if meta:
-                    m = re.search(
-                        r"([\d,\.KkMm]+)\s*Followers?,\s*([\d,\.KkMm]+)\s*Following",
-                        meta
-                    )
-                    if m:
-                        base["followers"] = _parse_count(m.group(1))
-                        base["following"] = _parse_count(m.group(2))
-                        base["scrape_success"] = True
-
-            # Verified badge
-            if await first_match(page, '[data-testid="icon-verified"]') is not None:
-                base["verified"] = 1
+            # X keeps the handle's own capitals in these links, whatever the pasted link used.
+            for field, selector in (
+                ("following", f'a[href="/{handle}/following" i]'),
+                ("followers", f'a[href="/{handle}/verified_followers" i], a[href="/{handle}/followers" i]'),
+            ):
+                base[field] = find_count(await safe_text(page, selector), "Follow(?:ers?|ing)")
+            base["post_count"] = find_count(await safe_text(page, '[data-testid="primaryColumn"]'), "posts?")
+            base["account_age_days"] = _days_since_joining(await safe_text(page, '[data-testid="UserJoinDate"]'))
+            if raw is not None:
+                base["verified"] = int(await first_match(page, '[data-testid="UserName"] [data-testid="icon-verified"]') is not None)
 
             # Avatar
             src = await safe_attr(
@@ -183,7 +126,6 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
             url_selector = '[data-testid="UserUrl"] a'
             if await first_match(page, url_selector) is not None:
                 base["external_url"] = await safe_attr(page, url_selector, "href")
-                base["has_url"] = 1
 
             # Tweets (up to 6)
             try:
@@ -209,7 +151,6 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
                         })
                 if posts:
                     base["posts"] = posts
-                    base["post_count"] = max(base["post_count"], len(posts))
             except PlaywrightError as e:
                 logger.debug("tweet extraction failed for @%s: %s", handle, e)
 
@@ -220,7 +161,7 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
 
     logger.info(
         f"Twitter scrape done for @{handle}: "
-        f"success={base['scrape_success']}, followers={base['followers']}, "
+        f"followers={base['followers']}, following={base['following']}, "
         f"display_name={base['display_name']}"
     )
     return base

@@ -1,31 +1,17 @@
-"""
-facebook_scraper.py
-====================
-Facebook profile scraper using two complementary strategies:
+"""Facebook profile reader: the page's meta tags, embedded JSON and visible follower counts."""
 
-Strategy 1 (Primary — no login needed):
-  Parse structured JSON data embedded by Facebook in <script> tags.
-  Facebook injects rich profile data into window.__initialData__, __bbox,
-  application/json script tags, and application/ld+json on public pages.
-  This is more durable than CSS selectors since it doesn't depend on
-  Facebook's frequently-changing layout classes.
-
-Strategy 2 (Fallback — session injection):
-  If the page redirects to login (profile is private or restricted), use
-  the saved Playwright storageState to authenticate and retry.
-"""
-
-import re
 import json
 import logging
-from typing import Dict, Any, Optional
+import re
+from html import unescape
+from typing import Any, Dict, Optional, Tuple
 
 try:
     from playwright.async_api import async_playwright
 except ImportError:
     async_playwright = None
 
-from backend.scraper_base import ProfileScraper
+from backend.scraper_base import COUNT, ProfileScraper, blank_profile, find_count, parse_count
 from backend.session_manager import get_session_path
 
 logger = logging.getLogger("FacebookScraper")
@@ -42,23 +28,6 @@ _USER_AGENT = (
     "AppleWebKit/537.36 (KHTML, like Gecko) "
     "Chrome/122.0.0.0 Safari/537.36"
 )
-
-
-def _parse_count(text: str) -> int:
-    """Parse '1.2K', '3M', '450,000' → int."""
-    if not text:
-        return 0
-    text = text.replace(",", "").strip().upper()
-    try:
-        if "K" in text:
-            return int(float(text.replace("K", "")) * 1_000)
-        if "M" in text:
-            return int(float(text.replace("M", "")) * 1_000_000)
-        if "B" in text:
-            return int(float(text.replace("B", "")) * 1_000_000_000)
-        return int(float(text))
-    except (ValueError, TypeError):
-        return 0
 
 
 def _deep_search(obj: Any, target_keys: list[str]) -> Dict[str, Any]:
@@ -107,15 +76,6 @@ def _extract_from_script_tags(html: str) -> Dict[str, Any]:
                 extracted["avatar_url"] = img["url"]
             elif isinstance(img, str):
                 extracted["avatar_url"] = img
-            # interactionStatistic can hold follower count
-            for stat in data.get("interactionStatistic", []):
-                itype = stat.get("interactionType", "")
-                if "Follow" in itype or "Like" in itype:
-                    val = stat.get("userInteractionCount", 0)
-                    try:
-                        extracted["followers"] = int(val)
-                    except (ValueError, TypeError):
-                        pass
         except (json.JSONDecodeError, KeyError):
             continue
 
@@ -128,10 +88,8 @@ def _extract_from_script_tags(html: str) -> Dict[str, Any]:
         try:
             data = json.loads(block.strip())
             target_keys = [
-                "name", "biography", "follower_count", "fan_count",
-                "friend_count", "profile_pic_url", "profile_picture",
-                "website", "about", "description", "username",
-                "category_name", "page_likes",
+                "name", "biography", "profile_pic_url", "profile_picture",
+                "website", "about", "description",
             ]
             found = _deep_search(data, target_keys)
             if found.get("name") and not extracted.get("display_name"):
@@ -142,17 +100,6 @@ def _extract_from_script_tags(html: str) -> Dict[str, Any]:
                 extracted["bio"] = found["about"]
             if found.get("description") and not extracted.get("bio"):
                 extracted["bio"] = found["description"]
-            for fc_key in ("follower_count", "fan_count", "page_likes"):
-                if found.get(fc_key) and not extracted.get("followers"):
-                    try:
-                        extracted["followers"] = int(found[fc_key])
-                    except (ValueError, TypeError):
-                        pass
-            if found.get("friend_count") and not extracted.get("following"):
-                try:
-                    extracted["following"] = int(found["friend_count"])
-                except (ValueError, TypeError):
-                    pass
             for pic_key in ("profile_pic_url", "profile_picture"):
                 if found.get(pic_key) and not extracted.get("avatar_url"):
                     extracted["avatar_url"] = found[pic_key]
@@ -161,41 +108,30 @@ def _extract_from_script_tags(html: str) -> Dict[str, Any]:
         except (json.JSONDecodeError, KeyError):
             continue
 
-    # --- Strategy C: og: meta tags (always present, minimal data) ---
-    og_title = re.search(r'<meta[^>]+property=["\']og:title["\'][^>]+content=["\']([^"\']+)', html)
-    og_desc = re.search(r'<meta[^>]+property=["\']og:description["\'][^>]+content=["\']([^"\']+)', html)
-    og_image = re.search(r'<meta[^>]+property=["\']og:image["\'][^>]+content=["\']([^"\']+)', html)
+    # --- Strategy C: og: meta tags (minimal, but there without a login) ---
+    def og(name: str) -> Optional[str]:
+        m = re.search(rf'<meta[^>]+property="og:{name}"[^>]+content="([^"]*)"', html)
+        return unescape(m.group(1)).strip() if m else None
 
-    if og_title and not extracted.get("display_name"):
-        extracted["display_name"] = og_title.group(1).strip()
-    if og_desc and not extracted.get("bio"):
-        raw_desc = og_desc.group(1).strip()
-        extracted["bio"] = raw_desc
-        # Try to parse follower count from og:description text
-        # e.g. "12,345 likes · 8,901 followers"
-        fc_match = re.search(r"([\d,\.]+)\s*(?:followers|likes|fans)", raw_desc, re.IGNORECASE)
-        if fc_match and not extracted.get("followers"):
-            extracted["followers"] = _parse_count(fc_match.group(1))
-    if og_image and not extracted.get("avatar_url"):
-        extracted["avatar_url"] = og_image.group(1).strip()
-
+    description = og("description") or ""
+    # "Name. 12,345 followers · 901 talking about this. The intro text"
+    extracted["followers"] = find_count(description, "followers?")
+    intro = re.split(r"(?:followers?|likes?|talking about this|were here)\. ", description)
+    if extracted["followers"] is not None and not extracted.get("bio"):
+        extracted["bio"] = intro[-1].strip() if len(intro) > 1 else ""
+    extracted["display_name"] = extracted.get("display_name") or og("title")
+    extracted["avatar_url"] = extracted.get("avatar_url") or og("image")
     return extracted
 
 
-def _is_login_wall(html: str) -> bool:
-    """Detects if Facebook served a login page instead of the profile."""
-    signals = [
-        "id=\"loginbutton\"",
-        "name=\"login\"",
-        "Log in to Facebook",
-        "/login/",
-        "LoginController",
-    ]
-    return any(s.lower() in html.lower() for s in signals)
+def read_visible_counts(text: str) -> Dict[str, Optional[int]]:
+    """The profile header reads '28M followers • 52 following'. Anything further down belongs to someone else."""
+    m = re.search(rf"{COUNT}\s*followers?\s*[•·]\s*{COUNT}\s*following", text)
+    return {"followers": parse_count(m.group(1)), "following": parse_count(m.group(2))} if m else {}
 
 
-async def _fetch_page_html(url: str, storage_state_path: Optional[str]) -> Optional[str]:
-    """Launches Playwright and returns full page HTML."""
+async def _fetch_page(url: str, storage_state_path: Optional[str]) -> Tuple[str, str]:
+    """The page's HTML and its visible text, both empty when it didn't load."""
     try:
         async with async_playwright() as p:
             browser = await p.chromium.launch(headless=True, args=_BROWSER_ARGS)
@@ -211,12 +147,12 @@ async def _fetch_page_html(url: str, storage_state_path: Optional[str]) -> Optio
             page.set_default_timeout(12000)
             await page.goto(url, wait_until="domcontentloaded")
             await page.wait_for_timeout(2500)
-            html = await page.content()
+            html, text = await page.content(), await page.inner_text("body")
             await browser.close()
-            return html
+            return html, text
     except Exception as e:
         logger.warning(f"Playwright fetch failed for {url}: {e}")
-        return None
+        return "", ""
 
 
 async def scrape_facebook(url: str, handle: str) -> Dict[str, Any]:
@@ -224,68 +160,20 @@ async def scrape_facebook(url: str, handle: str) -> Dict[str, Any]:
     Main Facebook scraper entry point.
     Returns a standardised profile dict.
     """
-    base: Dict[str, Any] = {
-        "username": handle,
-        "platform": "meta",
-        "display_name": None,
-        "bio": "",
-        "external_url": None,
-        "avatar_url": None,
-        "followers": 0,
-        "following": 0,
-        "post_count": 0,
-        "has_profile_pic": 0,
-        "bio_length": 0,
-        "posts": [],
-        "scrape_success": False,
-        "scraper_engine": "Facebook Script-JSON Extractor",
-    }
-
-    session_path = get_session_path("facebook")
-
-    # --- Attempt 1: No session (works for most public pages) ---
-    html = await _fetch_page_html(url, None)
-
-    if html and _is_login_wall(html) and session_path:
-        logger.info("Facebook login wall detected — retrying with saved session...")
-        html = await _fetch_page_html(url, session_path)
-
-    if not html:
-        logger.warning(f"Could not fetch Facebook page for @{handle}")
-        return base
-
-    if _is_login_wall(html):
-        logger.warning(f"Facebook login wall persists for @{handle} — no session available or session expired")
-        base["scraper_engine"] = "Facebook (Login Wall — connect session in Settings)"
-        return base
-
-    # --- Extract from script tags ---
-    extracted = _extract_from_script_tags(html)
-
-    if extracted.get("display_name"):
-        base["display_name"] = extracted["display_name"]
-        base["scrape_success"] = True
-    if extracted.get("bio"):
-        base["bio"] = extracted["bio"]
-        base["bio_length"] = len(extracted["bio"])
-        base["scrape_success"] = True
-    if extracted.get("followers"):
-        base["followers"] = extracted["followers"]
-        base["scrape_success"] = True
-    if extracted.get("following"):
-        base["following"] = extracted["following"]
-    if extracted.get("avatar_url"):
-        base["avatar_url"] = extracted["avatar_url"]
-        base["has_profile_pic"] = 1
-    if extracted.get("external_url"):
-        base["external_url"] = extracted["external_url"]
-
-    logger.info(
-        f"Facebook scrape complete for @{handle}: "
-        f"success={base['scrape_success']}, followers={base['followers']}, "
-        f"display_name={base['display_name']}"
-    )
-    return base
+    profile = blank_profile(handle, "meta")
+    # Most public pages open without a login; the saved one is only for those that don't.
+    for session_path in dict.fromkeys((None, get_session_path("facebook"))):
+        html, text = await _fetch_page(url, session_path)
+        extracted = {**_extract_from_script_tags(html), **read_visible_counts(text)}
+        if extracted["followers"] is not None:
+            profile.update(extracted)
+            profile["bio_length"] = len(extracted["bio"] or "")
+            # Facebook's grey silhouette is a static image, not an uploaded one.
+            avatar = extracted["avatar_url"]
+            profile["has_profile_pic"] = int(bool(avatar) and "static" not in avatar)
+            break
+    logger.info("Facebook @%s: followers=%s following=%s", handle, profile["followers"], profile["following"])
+    return profile
 
 
 class FacebookScraper(ProfileScraper):

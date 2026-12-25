@@ -23,19 +23,13 @@ class SessionStatusResponse(BaseModel):
 class AccountFeatures(BaseModel):
     followers: int
     following: int
-    post_count: int
-    verified: Optional[int] = 0
-    description_length: Optional[int] = 0
-    account_age_days: Optional[int] = -1
-    follower_following_ratio: Optional[float] = None
-    reputation_score: Optional[float] = None
-    username_length: Optional[int] = 0
-    digits_in_username: Optional[int] = 0
-    digit_ratio_username: Optional[float] = 0.0
-    has_url: Optional[int] = 0
-    posts_per_day: Optional[float] = None
-    # Meta-only fields. They default to None, not 0, because predict() reads their
-    # presence as "this is an Instagram/Facebook account" when platform is "auto".
+    # None means unknown for everything below. Unknown is never scored as 0.
+    post_count: Optional[int] = None
+    verified: Optional[int] = None
+    description_length: Optional[int] = None
+    account_age_days: Optional[int] = None
+    # Meta-only fields. Sending either one also means "this is an Instagram/Facebook account"
+    # when platform is "auto".
     has_profile_pic: Optional[int] = None
     bio_length: Optional[int] = None
     platform: Optional[str] = "auto"

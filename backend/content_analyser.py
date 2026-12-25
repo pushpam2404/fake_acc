@@ -2,6 +2,7 @@ import re
 import math
 import logging
 import unicodedata
+from urllib.parse import urlsplit
 from typing import List, Dict, Any, Optional
 import numpy as np
 import importlib
@@ -61,7 +62,7 @@ THREAT_PATTERNS = [
     {
         "category": "unregistered stock tips",
         "weight": 45,
-        "regex": r"(?i)\b(intraday\s+calls|f&o\s+trading|nifty|banknifty|call[\s\/]+put|sure\s*shot|stock\s+tips|free\s+telegram|120\s+days\s+free|demo\s+calls|jackpot\s+calls|trading\s+signals|full\s*time\s*trader|stock\s*market)\b",
+        "regex": r"(?i)\b(intraday\s+calls|f&o\s+trading|call[\s\/]+put|sure\s*shot|stock\s+tips|free\s+telegram|120\s+days\s+free|demo\s+calls|jackpot\s+calls|trading\s+signals)\b",
         "description": "offers of stock or trading tips, often leading to a Telegram group."
     },
     # 5. Crypto & Financial Fraud
@@ -96,7 +97,7 @@ THREAT_PATTERNS = [
     {
         "category": "shortened links",
         "weight": 20,
-        "regex": r"(?i)\b(bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|shorturl\.at|rb\.gy|linktr\.ee\/[a-zA-Z0-9_\-]+)\b",
+        "regex": r"(?i)\b(bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|shorturl\.at|rb\.gy)\b",
         "description": "a shortened link that hides where it goes."
     }
 ]
@@ -119,6 +120,22 @@ SEMANTIC_THREAT_ANCHORS = [
         "weight": 35
     }
 ]
+
+
+KNOWN_HOSTS = {"threads.net", "threads.com", "instagram.com", "youtube.com", "youtu.be", "facebook.com", "x.com",
+               "twitter.com", "linkedin.com"}
+CHAT_HOSTS = {"t.me", "telegram.me", "wa.me"}
+SHORTENER_HOSTS = {"bit.ly", "tinyurl.com", "is.gd", "cutt.ly", "shorturl.at", "rb.gy"}
+RISKY_ENDINGS = {"xyz", "top", "ru", "click", "link", "cfd", "gq", "work"}
+
+
+def _host(url: str) -> str:
+    return (urlsplit(url if "://" in url else f"//{url}").hostname or "").lower()
+
+
+def _is_on(host: str, sites: set) -> bool:
+    """True for the site itself or a subdomain, so phoenix.com is not taken for x.com."""
+    return any(host == site or host.endswith(f".{site}") for site in sites)
 
 
 def cosine_similarity(vec1: np.ndarray, vec2: np.ndarray) -> float:
@@ -306,7 +323,7 @@ def detect_identity_discrepancy_and_spoofing(
         flags.append("The bio says it is an AI, parody or clone account, while the handle says official.")
 
     # Asymmetric Low-History Inflated Following
-    if post_count <= 3 and followers >= 1500 and "official" in u_clean:
+    if post_count is not None and post_count <= 3 and followers >= 1500 and "official" in u_clean:
         threat_points += 20
         flags.append(f"The handle says official, with {followers:,} followers after only {post_count} posts.")
 
@@ -453,12 +470,12 @@ def analyze_multimodal_content(
         "flag": None
     }
     if external_url:
-        is_safe_social = bool(re.search(r"(threads\.net|threads\.com|instagram\.com|youtube\.com|youtu\.be|facebook\.com|x\.com|twitter\.com|linkedin\.com)", external_url, re.I))
-        is_telegram = bool(re.search(r"(t\.me|telegram\.me|wa\.me)", external_url, re.I))
-        is_shortener = bool(re.search(r"(bit\.ly|tinyurl\.com|is\.gd|cutt\.ly|shorturl\.at|rb\.gy)", external_url, re.I))
-        is_risky_tld = bool(re.search(r"\.(xyz|top|ru|click|link|cfd|gq|work)$", external_url, re.I))
+        host = _host(external_url)
+        is_telegram = _is_on(host, CHAT_HOSTS)
+        is_shortener = _is_on(host, SHORTENER_HOSTS)
+        is_risky_tld = host.rsplit(".", 1)[-1] in RISKY_ENDINGS
 
-        if is_safe_social and not is_telegram:
+        if _is_on(host, KNOWN_HOSTS):
             outbound_link_audit["risk_level"] = "SAFE"
             outbound_link_audit["flag"] = "Link to a profile on a well-known site"
         elif is_telegram or is_shortener or is_risky_tld:
@@ -497,10 +514,8 @@ def analyze_multimodal_content(
         forensic_reasons.append(f"Found {post_threat_hits} warning signs in the post captions.")
 
     # 7. Avatar Assessment
+    # Only described here: the Instagram and Facebook model already weighs the picture.
     has_avatar = bool(avatar_url and "default" not in avatar_url.lower() and "placeholder" not in avatar_url.lower())
-    if not has_avatar:
-        total_threat_points += 15
-        forensic_reasons.append("The profile has no picture of its own.")
 
     # Compute Normalized Content Risk Score (0 - 100)
     content_risk_score = min(100.0, max(0.0, float(total_threat_points)))

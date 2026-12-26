@@ -1,5 +1,5 @@
-/* Straddles the edge between the ink section and the list under it. Without scroll timelines it scrolls by hand. */
-.lineup { position: relative; z-index: 2; height: 190px; margin-block: -95px; overflow-x: auto; background: var(--surface); border-block: 2px solid var(--ink); view-timeline-name: --lineup; }
+/* Lies across the top of the list under it. Without scroll timelines it scrolls by hand. */
+.lineup { position: relative; z-index: 2; height: 190px; margin-bottom: -95px; overflow-x: auto; background: var(--surface); border-block: 2px solid var(--ink); view-timeline-name: --lineup; }
 .lineup ul { display: flex; align-items: center; gap: var(--s4); width: max-content; height: 100%; padding-inline: var(--gutter); list-style: none; }
 .lineup li { display: flex; flex-direction: column; align-items: center; gap: var(--s1); width: 148px; font-size: var(--text-s); }
 .lineup li.lineup-note { width: 260px; align-items: flex-start; margin-right: var(--s4); font-family: var(--display); font-weight: 800; font-size: var(--text-l); line-height: 1.15; }

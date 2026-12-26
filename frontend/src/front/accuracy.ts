@@ -1,5 +1,5 @@
-/** Lowest and highest share the models got right, in percent, on datasets they were not trained on. */
+/** Share the models got right, in percent, on each dataset they were not trained on (README, Results). */
 export const MODEL_ACCURACY = {
-  x: { low: 68, high: 93 },
-  meta: { low: 59, high: 93 },
+  x: [68, 85, 93],
+  meta: [59, 73, 93],
 } as const;

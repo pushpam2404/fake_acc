@@ -15,17 +15,12 @@
 .meet-key { flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--ink); }
 .meet-key[data-dashed] { background: none; border: 3px dashed var(--ink); }
 
-.scoring { grid-column: 1 / -1; padding: clamp(64px, 9vw, 150px) var(--gutter) calc(clamp(64px, 9vw, 150px) + 95px); background: var(--ink); color: var(--ground); }
-.scoring h2 { font-size: clamp(2rem, 4.4vw, 5.4rem); font-stretch: 130%; }
-.scoring > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s5) var(--s6); margin-top: var(--s7); font-size: var(--text-l); line-height: 1.5; }
-.scoring p { max-width: 62ch; }
 
 @media (max-width: 960px) {
   .meet { grid-template-columns: minmax(0, 1fr); }
   .meet-words { padding-bottom: var(--s5); }
   .meet svg { padding-inline: var(--s4); }
   .meet text { font-size: 22px; }
-  .scoring > div { gap: var(--s4); margin-top: var(--s5); }
 }
 
 /* Longhands on purpose: the build's minifier mangles the animation shorthand when a timeline is set. */
@@ -37,7 +32,7 @@
     .meet-pin { position: sticky; top: 0; display: grid; grid-template-columns: minmax(0, 1fr); height: 100svh; }
     .meet-pin > * { grid-area: 1 / 1; }
     .meet svg { justify-self: end; height: 100%; }
-    .scoring { position: relative; align-self: center; padding-block: 0 95px; background: none; }
+    .scoring { position: relative; background: none; }
 
     /* One range for everything, with the phases as keyframes: Chrome drops a frame wherever a range starts or ends. */
     .meet-odd, .meet-odd path, .meet-even, .meet text, .meet-words, .scoring { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --meet; animation-range: contain 0% contain 100%; }
@@ -60,9 +55,6 @@
   @media (prefers-reduced-motion: no-preference) and (min-height: 620px) and (min-width: 961px) {
     .meet-words { display: flex; flex-direction: column; justify-content: center; width: 41.6%; padding-block: 0; }
     .meet svg { width: 58.4%; height: 100svh; }
-    /* Shorter than the screen, so the strip comes up under the words while they are still pinned. */
-    .meet-pin { height: 80svh; }
-    .scoring { align-self: start; padding-block: 16svh 0; }
   }
 }
 /* 0 to 22% slide together, 35 to 43% everything but the ink leaves, 41 to 78% the ink grows, 69 to 80% the words show. */

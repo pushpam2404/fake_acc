@@ -141,7 +141,7 @@ export function EscalationView({
         )}
         <h1 className="page-title">Cases</h1>
         <p className="page-lede">
-          Accounts opened for review under IT Rules 2021, Rule 3(1)(d). A new database starts with made-up sample cases.
+          Accounts opened for review under IT Rules 2021, Rule 3(1)(d).
         </p>
         <div className="cases-summary-row">
           <SummaryLine summary={summary} loading={loading} />
@@ -193,7 +193,7 @@ export function EscalationView({
       ) : cases.length === 0 ? (
         !loadError && (
           <EmptyState title="No cases yet">
-            Open a case from Scan or Batch when an account needs review.
+            You can open one from Check account or Check a list.
           </EmptyState>
         )
       ) : visibleCases.length === 0 ? (

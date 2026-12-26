@@ -11,9 +11,9 @@ import './sessions/sessions.css';
 type Platform = 'twitter' | 'instagram' | 'facebook';
 
 const PLATFORM_META: Record<Platform, { label: string; loginNote: string; tokenPlaceholder: string; tokenHint: string }> = {
-  twitter: { label: 'X', loginNote: 'Connect opens an X sign-in window. A saved login may help when a profile needs sign-in.', tokenPlaceholder: 'Paste a cookie or exported login data', tokenHint: 'Copy the auth_token cookie from X site data, or paste login data exported from your browser.' },
-  instagram: { label: 'Instagram', loginNote: 'Connect opens an Instagram sign-in window. A saved login may help when a profile needs sign-in.', tokenPlaceholder: 'Paste a cookie or exported login data', tokenHint: 'Copy the sessionid cookie from Instagram site data, or paste login data exported from your browser.' },
-  facebook: { label: 'Facebook', loginNote: 'Public profiles can be checked without a login. Connect for profiles that require sign-in.', tokenPlaceholder: 'Paste cookies or exported login data', tokenHint: 'Paste the c_user and xs cookies, or login data exported from your browser.' },
+  twitter: { label: 'X', loginNote: 'Connect opens an X sign-in window.', tokenPlaceholder: 'Paste a cookie or exported login data', tokenHint: 'Copy the auth_token cookie from X site data, or paste login data exported from your browser.' },
+  instagram: { label: 'Instagram', loginNote: 'Connect opens an Instagram sign-in window.', tokenPlaceholder: 'Paste a cookie or exported login data', tokenHint: 'Copy the sessionid cookie from Instagram site data, or paste login data exported from your browser.' },
+  facebook: { label: 'Facebook', loginNote: 'Public profiles work without a login.', tokenPlaceholder: 'Paste cookies or exported login data', tokenHint: 'Paste the c_user and xs cookies, or login data exported from your browser.' },
 };
 
 const SPAM_SHAPE = axisRadii(PRESET_ACCOUNTS[0].features, 'twitter');
@@ -67,7 +67,7 @@ function PlatformRow({ platform, info, isCapturing, onConnect, onRevoke, onImpor
     </div>
     {showImport && <form className="login-import" onSubmit={submitImport} aria-labelledby={`login-import-${platform}`}>
       <h3 id={`login-import-${platform}`}>Paste a saved {meta.label} login</h3>
-      <ol className="login-import__steps"><li>{meta.tokenHint}</li><li>Paste it below and save. The value is hidden while you type.</li></ol>
+      <ol className="login-import__steps"><li>{meta.tokenHint}</li><li>Paste it below and save. It stays hidden while you type.</li></ol>
       <label className="field">Cookie or exported login data
         <input className="input" type="password" autoComplete="off" spellCheck={false} value={importText} onChange={(event) => setImportText(event.target.value)} placeholder={meta.tokenPlaceholder} />
       </label>
@@ -112,17 +112,17 @@ export function SessionManager({ onSessionChange }: { onSessionChange?: () => vo
     return <div className="sessions-page" data-off>
       <FormMark className="sessions-crop" size={760} radii={SPAM_SHAPE} />
       <header className="sessions-heading"><h1 className="page-title">Connected logins</h1><p className="page-lede">Logins are off on this hosted copy.</p></header>
-      <aside className="sessions-privacy"><strong>Why</strong><p>Every visitor would share a login saved here. To connect one, <a href="https://github.com/pushpam2404/fake_acc#readme">run the app on your own computer</a>. Links to public pages and typed-in numbers work without it.</p></aside>
+      <aside className="sessions-privacy"><strong>Why</strong><p>Every visitor would share a login saved here. You can connect one if you <a href="https://github.com/pushpam2404/fake_acc#readme">run the app on your own computer</a>. Public links and typed-in numbers still work here.</p></aside>
     </div>;
   }
 
   return <div className="sessions-page">
     <FormMark className="sessions-crop" size={760} radii={SPAM_SHAPE} />
-    <header className="sessions-heading"><h1 className="page-title">Connected logins</h1><p className="page-lede">A saved login may let scans read profile pages that require sign-in. Sample accounts work without signing in.</p></header>
-    <p className="sessions-expiry">When a site expires a login, reconnect here or paste a fresh cookie. Your password is never saved.</p>
-    <aside className="sessions-privacy"><strong>Where logins go</strong><p>The login is sent to the server running this app and saved there. You are running the app yourself, so that is your computer.</p></aside>
+    <header className="sessions-heading"><h1 className="page-title">Connected logins</h1><p className="page-lede">With a saved login, a link scan can try profiles that need sign-in.</p></header>
+    <p className="sessions-expiry">If a login expires, connect again or paste a new cookie. Your password isn’t saved.</p>
+    <aside className="sessions-privacy"><strong>Where logins go</strong><p>On the server running this app. You’re running it yourself, so that’s your computer.</p></aside>
     {message && <div className={`sessions-message sessions-message--${message.type}`} role={message.type === 'error' ? 'alert' : 'status'}>{message.text}</div>}
-    {loading ? <div className="sessions-loading" role="status"><span className="spinner" />Loading connection status...</div> : <ul className="login-list">
+    {loading ? <div className="sessions-loading" role="status"><span className="spinner" />Loading logins</div> : <ul className="login-list">
       {(['twitter', 'instagram', 'facebook'] as Array<Platform>).map((platform) => <PlatformRow key={platform} platform={platform} info={status[platform]} isCapturing={capturingPlatform === platform} onConnect={handleConnect} onRevoke={handleRevoke} onImport={handleImport} />)}
     </ul>}
   </div>;

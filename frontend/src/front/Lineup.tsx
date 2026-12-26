@@ -9,9 +9,9 @@ const ACCOUNTS = readAccounts(SAMPLE_CSV).accounts.flatMap((a) => (a.features ? 
 /** A band of shapes that lies across the edge between two sections and slides sideways as the page scrolls. */
 export function Lineup() {
   return (
-    <div className="lineup" role="region" aria-label="The made-up accounts in the sample file, drawn from their numbers" tabIndex={0}>
+    <div className="lineup" role="region" aria-label="Accounts in the sample file, drawn as shapes" tabIndex={0}>
       <ul>
-        <li className="lineup-note">{ACCOUNTS.length} made-up accounts from the sample file, each drawn from its own numbers.</li>
+        <li className="lineup-note">{ACCOUNTS.length} accounts from the sample CSV</li>
         {ACCOUNTS.map((a) => (
           <li key={a.handle}>
             <FormMark radii={a.radii} size={120} />

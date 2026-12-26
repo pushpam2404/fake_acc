@@ -1,7 +1,7 @@
 .front-head { display: flex; justify-content: space-between; align-items: center; gap: var(--s4); padding: var(--s4) var(--gutter); }
 
 /* One screen: the headline across the whole window, then the controls and the shape as large as the rest allows. */
-.hero { --form-halo: var(--verdict, var(--ground)); position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: var(--s6); height: max(660px, calc(100svh - 76px)); padding: var(--s2) var(--gutter) var(--s5); }
+.hero { --form-halo: var(--verdict, var(--ground)); position: relative; isolation: isolate; overflow-x: clip; display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); column-gap: var(--s6); height: max(660px, calc(100svh - 76px)); padding: var(--s2) var(--gutter) var(--s5); }
 .hero-words { grid-column: 1 / -1; min-width: 0; }
 .hero h1 { font-size: min(7.7vw, 13.5svh); font-weight: 850; font-stretch: 100%; line-height: 0.92; letter-spacing: -0.02em; text-wrap: nowrap; }
 .head-line { display: block; }
@@ -19,6 +19,7 @@
 /* The one bright moment: a verdict floods the screen from behind the form. */
 .flood { position: absolute; z-index: -1; left: 66%; top: 50%; width: 260vmax; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; scale: 0; background: var(--verdict, transparent); transition: scale var(--settle) var(--ease); }
 .hero[data-verdict] .flood { scale: 1; }
+.hero[data-verdict] { overflow: clip; }
 
 .front-result { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3) var(--s7); }
 .front-result h2 { font-size: min(7.7vw, 13.5svh); font-stretch: 112%; line-height: 0.95; }
@@ -46,12 +47,6 @@
 
 .about { padding: clamp(64px, 9vw, 150px) var(--gutter) 0; }
 .about h2 { font-size: clamp(2rem, 4.4vw, 5.4rem); }
-
-/* The ink the black shape grew into. */
-.honest { position: relative; background: var(--ink); color: var(--ground); padding-bottom: calc(clamp(64px, 9vw, 150px) + 110px); }
-.honest h2 { font-stretch: 130%; }
-.honest div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: var(--s6); margin-top: var(--s7); font-size: var(--text-l); line-height: 1.5; }
-.honest p { max-width: 62ch; }
 
 .uses { padding-top: calc(clamp(48px, 7vw, 110px) + 110px); }
 .uses ul { list-style: none; margin-top: var(--s5); border-top: 2px solid var(--ink); }

@@ -18,7 +18,7 @@ export function BatchView({ batch }: { batch: Batch }) {
     <div className="batch">
       <header>
         <h1 className="page-title">Check a list</h1>
-        {!scored && <p className="page-lede">Check a whole list of accounts at once. Each shape is drawn from that account’s numbers: round is in proportion, spikes and dents are not.</p>}
+        {!scored && <p className="page-lede">Upload a CSV and every account in it gets a shape and a score. Normal ones come out round.</p>}
       </header>
 
       {error && <ErrorNote>{error}</ErrorNote>}
@@ -46,7 +46,7 @@ export function BatchView({ batch }: { batch: Batch }) {
           {!scored && (
             <>
               <p role="status" className="batch-note">
-                {loading ? <><span className="spinner" /> <span>Scoring. The free server sleeps when idle, so the first answer can take about a minute.</span></>
+                {loading ? <><span className="spinner" /> <span>Scoring. The first answer can take about a minute.</span></>
                   : accounts.length > 0 ? 'Not scored yet.' : ''}
               </p>
               {accounts.length > 0 ? <Field accounts={accounts} busy={loading} />

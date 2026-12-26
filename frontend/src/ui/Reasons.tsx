@@ -16,7 +16,7 @@ export function Reasons({ heading: Heading, reasons, axes, ranked, chosen, onPic
     <>
       <Heading className="reason-head">{ranked ? 'Why, strongest first' : 'Why'}</Heading>
       {reasons.length === 0 && <p className="muted">The model gave no reasons for this one.</p>}
-      {!ranked && <p className="muted">The model did not rank its reasons for this one, so these are general notes.</p>}
+      {!ranked && <p className="muted">These are general notes. The model didn’t rank them.</p>}
       <ol className="reason-list">
         {reasons.map((reason, i) => {
           const spots = reasonAxes(reason).filter((a) => axes.includes(a)).map((a) => AXIS_LABELS[a]);

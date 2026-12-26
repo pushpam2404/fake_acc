@@ -142,8 +142,8 @@ export function CaseDrawer({
         </div>
         <p className="drawer-stage-note">
           {hasMapped
-            ? 'No account numbers are saved, so each ranked reason dents a neutral shape equally to show where it presses, not how strongly.'
-            : 'No account numbers are saved and none of the reasons point to a shape feature, so this outline stays neutral and dashed.'}
+            ? 'The account’s numbers weren’t saved. This is a plain shape with a dent for each reason, all the same size.'
+            : 'The account’s numbers weren’t saved and none of the reasons match a point on the shape, so it’s a plain outline.'}
         </p>
       </section>
 
@@ -153,8 +153,8 @@ export function CaseDrawer({
           <>
             <p className="muted">
               {ranked
-                ? 'Pick one to see its push alone.'
-                : 'The model did not rank its reasons for this one, so these are general notes.'}
+                ? 'Pick one to see where it shows on the shape.'
+                : 'These are general notes. The model didn’t rank them.'}
             </p>
             <ol className="drawer-reasons">
               {model.map((reason, i) => (
@@ -178,7 +178,7 @@ export function CaseDrawer({
             </ol>
           </>
         ) : (
-          <p className="muted">No ranked model reasons were saved with this case.</p>
+          <p className="muted">No reasons were saved with this case.</p>
         )}
 
         {content.length > 0 && (

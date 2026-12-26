@@ -34,7 +34,7 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       <>
         <h1>{busy === 'url' ? 'Reading the profile' : 'Scoring'}</h1>
         <div className="stage-words">
-          <p>{health === 'ready' ? 'Waiting for the model to answer.' : 'The free server sleeps when idle, so the first answer can take about a minute.'}</p>
+          <p>{health === 'ready' ? 'Waiting for the model to answer.' : 'The first answer can take about a minute.'}</p>
         </div>
       </>
     );
@@ -55,8 +55,8 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
         <h1>{scored ? 'Numbers changed' : 'No verdict yet'}</h1>
         <div className="stage-words">
           <p>{scored
-            ? 'The last score was for different inputs. Score again to get a verdict for this shape.'
-            : 'This is the shape of the numbers you entered. A spike is a number out of proportion, a dent is something missing or tiny. Press Score account for a verdict.'}</p>
+            ? 'The last score was for the old numbers, so score it again.'
+            : 'This is the shape your numbers make. A spike means one is too big for the rest, a dent means it’s missing or tiny.'}</p>
         </div>
       </>
     );
@@ -69,14 +69,14 @@ function Headline({ scan, health }: { scan: Scan; health: Health }) {
       <h1 className="verdict" tabIndex={-1}><Icon size="0.8em" strokeWidth={2.5} aria-hidden="true" /> {label}</h1>
       <div className="stage-words verdict">
         {handle && <p className="who"><span className="handle">@{handle}</span>{result.display_name && <span>{result.display_name}</span>}</p>}
-        <p className="score"><strong className="tnum">{result.risk_score.toFixed(1)}</strong> out of 100</p>
+        <p className="score"><strong className="tnum">{result.risk_score.toFixed(1)}</strong> risk score out of 100</p>
         <p>
-          The risk score. Higher means more likely fake.{' '}
+          Higher means more likely fake.{' '}
           {result.content_analysis
             ? 'It combines the account numbers with the posts, bio and links.'
             : `The ${PLATFORM_NAMES[platform]} model is ${Math.round(result.confidence * 100)}% confident.`}
         </p>
-        {fromLink && <p className="source">The numbers were read from the public page. Fields it didn’t show are left empty and don’t count against the account.</p>}
+        {fromLink && <p className="source">These numbers came from the public page. Anything it didn’t show is blank and doesn’t count against the account.</p>}
       </div>
     </>
   );
@@ -115,7 +115,7 @@ export function Verdict({ scan, health }: { scan: Scan; health: Health }) {
       {busy && (
         <section className="panel reasons">
           <h2 className="reason-head">Why</h2>
-          <p className="muted">The model’s reasons land here, strongest first.</p>
+          <p className="muted">The reasons will show up here.</p>
         </section>
       )}
 

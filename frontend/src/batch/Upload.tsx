@@ -26,7 +26,7 @@ export function Upload({ onFile }: { onFile: (file: File) => void }) {
           }}
         >
           <FileUp size={32} aria-hidden="true" />
-          <strong>Drop a list of accounts to score it</strong>
+          <strong>Drop your list of accounts here</strong>
           <span className="muted">A CSV with <code>followers</code> and <code>following</code> columns</span>
           <span className="btn btn-primary">Choose a CSV file</span>
           <input
@@ -62,8 +62,8 @@ export function Upload({ onFile }: { onFile: (file: File) => void }) {
             <dd><code>post_count</code> <code>has_profile_pic</code> <code>bio_length</code></dd>
           </dl>
           <p className="muted">
-            A file with <code>has_profile_pic</code> or <code>bio_length</code> is scored by the Instagram and Facebook
-            model, every row of it. Any other file goes to the X model. What you leave out counts as unknown, not as 0.
+            If there’s a <code>has_profile_pic</code> or <code>bio_length</code> column, every row goes to the Instagram and
+            Facebook model. Otherwise it’s the X model. Optional columns you leave out count as unknown.
           </p>
         </details>
       </div>
@@ -73,7 +73,7 @@ export function Upload({ onFile }: { onFile: (file: File) => void }) {
           {sample.map((a) => a.features && <FormMark key={a.handle} radii={axisRadii(a.features, 'twitter')} size={64} />)}
         </div>
         <figcaption>
-          The {sample.length} made-up accounts in the sample file. The model gives each one a verdict when you score it.
+          The {sample.length} accounts in the sample file, all made up.
         </figcaption>
       </figure>
     </div>

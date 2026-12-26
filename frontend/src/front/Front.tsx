@@ -22,8 +22,8 @@ const SAMPLES = [
 ] as const;
 
 const SERVER_NOTE: Partial<Record<Health, string>> = {
-  waking: 'The free server is asleep. Waking it takes about a minute, and you can keep dragging meanwhile.',
-  unreachable: 'The server is not answering. The shape still works; scoring does not for now.',
+  waking: 'The server is waking up, which takes about a minute. You can keep dragging.',
+  unreachable: 'The server isn’t answering, so scoring won’t work right now.',
 };
 
 function Result({ scan, marked }: { scan: Scan; marked: boolean }) {
@@ -33,8 +33,8 @@ function Result({ scan, marked }: { scan: Scan; marked: boolean }) {
   return (
     <div className="front-result">
       <h2><Icon size="0.85em" strokeWidth={2.5} aria-hidden="true" /> {label}</h2>
-      <p>The model’s risk score is <strong className="tnum">{live.result.risk_score.toFixed(1)}</strong> out of 100. Higher means more likely fake.</p>
-      {model[0] && <p>{ranked && (marked ? 'Strongest reason, marked 1 on the shape: ' : 'Strongest reason: ')}{model[0]}</p>}
+      <p>Risk score <strong className="tnum">{live.result.risk_score.toFixed(1)}</strong> out of 100. Higher means more likely fake.</p>
+      {model[0] && <p>{ranked && (marked ? 'Main reason (1 on the shape): ' : 'Main reason: ')}{model[0]}</p>}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
     <div className="front">
       <header className="front-head">
         <span className="brand"><FormMark radii={[1, 0.45, 0.85, 0.6, 0.95, 0.5]} size={30} /> Fake account detector</span>
-        <a className="btn btn-s" href="/app" onClick={(e) => follow(e, '/app')}>Check yours</a>
+        <a className="btn btn-s" href="/app" onClick={(e) => follow(e, '/app')}>Check an account</a>
       </header>
 
       <main>
@@ -78,8 +78,8 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
           </div>
 
           <div className="hero-act">
-            {!verdict && <p className="hero-lede">This shape is one account’s numbers. Round means in proportion. A spike is a number that’s too big for the rest, a dent is something missing. Drag a point to try.</p>}
-            <div className="front-samples" role="group" aria-label="Made-up demo accounts">
+            {!verdict && <p className="hero-lede">This is one X account, drawn from its numbers. A normal account comes out round. Drag a point to change it.</p>}
+            <div className="front-samples" role="group" aria-label="Demo accounts">
               {SAMPLES.map(([id, name]) => {
                 const preset = PRESET_ACCOUNTS.find((p) => p.id === id);
                 return preset && (
@@ -101,7 +101,7 @@ export function Front({ scan, health }: { scan: Scan; health: Health }) {
                 </button>
               )}
             </div>
-            <p className="made-up">Made-up demo accounts.{!verdict && ' Nothing is scored until you press the button.'}</p>
+            <p className="made-up">All the accounts on this page are made up.</p>
             <p className="server-note" role="status">
               {SERVER_NOTE[health] ?? (scan.busy && health !== 'ready' ? 'The first answer can take about a minute.' : '')}
             </p>

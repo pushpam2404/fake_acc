@@ -1,7 +1,8 @@
 """Score one account and explain the score in plain sentences.
 
 The model's raw output is calibrated on sources it never trained on (see train.py),
-so the risk reads as "about this many in 100 such accounts were fake". The reasons
+so for X the risk reads as "about this many in 100 such accounts were fake". For Instagram
+and Facebook it is set lower than that, to keep false alarms on real accounts rare. The reasons
 come from SHAP values, which XGBoost computes itself.
 """
 import json

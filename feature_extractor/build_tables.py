@@ -1,5 +1,6 @@
 """Build data/processed/{twitter,meta}_master.csv from data/raw.
 
+    python feature_extractor/fetch_instagram.py
     python feature_extractor/build_tables.py
 
 Each row keeps the `source` it came from, so training can hold a whole source back
@@ -10,6 +11,8 @@ Left out on purpose:
 - nidhekshaa/twitter_profiles_*.csv: generated people with random-word bios.
 - nidhekshaa/facebook_profiles_7000.csv: not real profiles either (typical account:
   over 90,000 followers and a 500-character bio, fake or not).
+- imfad/LIMFADD.csv and nidhekshaa/facebook_profiles_dataset.csv: random numbers, spread evenly
+  between a floor and a ceiling for each label (every LIMFADD bot has at most 48 followers).
 - satish/: its columns are shifted, and nearly every account in it is in genuinefake/ too.
 """
 from pathlib import Path
@@ -35,10 +38,6 @@ GENUINEFAKE_READ = "2013-05-01"
 
 def _number(column: pd.Series) -> pd.Series:
     return pd.to_numeric(column, errors="coerce")
-
-
-def _yes_no(column: pd.Series) -> pd.Series:
-    return column.astype(str).str.strip().str.lower().map({"yes": 1, "y": 1, "no": 0, "n": 0})
 
 
 def _twitter(source: str, path: str, label: int | None) -> pd.DataFrame:
@@ -69,43 +68,53 @@ def build_twitter() -> pd.DataFrame:
     return table.dropna(subset=["username"]).drop_duplicates("username")
 
 
+COUNTS = ["followers", "following", "post_count"]
+
+
+def _without(table: pd.DataFrame, *others: pd.DataFrame) -> pd.DataFrame:
+    """Drop accounts whose three counts all appear in another source: most are the same account."""
+    known = pd.MultiIndex.from_frame(pd.concat(others)[COUNTS].astype(float))
+    return table[~pd.MultiIndex.from_frame(table[COUNTS].astype(float)).isin(known)]
+
+
 def build_meta() -> pd.DataFrame:
-    limfadd = pd.read_csv(RAW / "imfad/LIMFADD.csv")
-    instagram = pd.read_csv(RAW / "nidhekshaa/Instagram.csv")
-    facebook = pd.read_csv(RAW / "nidhekshaa/facebook_profiles_dataset.csv")
-    table = pd.concat([
-        pd.DataFrame({
-            "source": "limfadd",
-            "followers": _number(limfadd["Followers"]),
-            "following": _number(limfadd["Following"]),
-            "post_count": _number(limfadd["Posts"]),
-            "has_profile_pic": _yes_no(limfadd["Profile Picture"]),
-            # This source only says whether there is a bio, so 1 stands for "has one".
-            "bio_length": _yes_no(limfadd["Bio"]),
-            "is_fake": (limfadd["Labels"] != "Real").astype(int),
-        }),
-        pd.DataFrame({
-            "source": "instagram",
-            "followers": instagram["#followers"],
-            "following": instagram["#follows"],
-            "post_count": instagram["#posts"],
-            "has_profile_pic": instagram["profile pic"],
-            "bio_length": instagram["description length"],
-            "username_digit_share": instagram["nums/length username"],
-            "is_fake": instagram["fake"],
-        }),
-        pd.DataFrame({
-            "source": "facebook",
-            "followers": facebook["followers_count"],
-            "following": facebook["following_count"],
-            "post_count": facebook["posts_count"],
-            "has_profile_pic": facebook["profile_pic"],
-            "bio_length": facebook["bio_length"],
-            "username_digit_share": facebook["username_digit_ratio"],
-            "is_fake": facebook["is_fake"],
-        }),
-    ], ignore_index=True)
-    return table.drop_duplicates()
+    kaggle = pd.read_csv(RAW / "nidhekshaa/Instagram.csv")
+    kaggle = pd.DataFrame({
+        # The first 576 rows are the original accounts. The rest are copies of them with small random changes.
+        "source": ["kaggle" if row < 576 else "kaggle_copies" for row in range(len(kaggle))],
+        "followers": kaggle["#followers"],
+        "following": kaggle["#follows"],
+        "post_count": kaggle["#posts"],
+        "has_profile_pic": kaggle["profile pic"],
+        "bio_length": kaggle["description length"],
+        "username_digit_share": kaggle["nums/length username"],
+        "is_fake": kaggle["fake"],
+    }).drop_duplicates()
+
+    instafake = pd.concat([pd.read_json(RAW / f"instagram_real/{kind}AccountData.json") for kind in ("fake", "real")])
+    instafake = pd.DataFrame({
+        "source": "instafake",
+        "followers": instafake["userFollowerCount"],
+        "following": instafake["userFollowingCount"],
+        "post_count": instafake["userMediaCount"],
+        "has_profile_pic": instafake["userHasProfilPic"],
+        "bio_length": instafake["userBiographyLength"],
+        "username_digit_share": instafake["usernameDigitCount"] / instafake["usernameLength"],
+        "is_fake": instafake["isFake"],
+    }).drop_duplicates()
+
+    macerul = pd.read_csv(RAW / "instagram_real/ig_PD.csv").drop_duplicates()
+    # Its has_pic column says 99% of real accounts have no picture, so it is left blank.
+    macerul = pd.DataFrame({
+        "source": "macerul",
+        "followers": macerul["num_followers"],
+        "following": macerul["num_followings"],
+        "post_count": macerul["num_post"],
+        "bio_length": macerul["bio_len"],
+        "username_digit_share": macerul["username_digits"] / macerul["username_len"],
+        "is_fake": macerul["isFake"],
+    })
+    return pd.concat([kaggle, _without(macerul, kaggle, instafake), _without(instafake, kaggle)], ignore_index=True)
 
 
 if __name__ == "__main__":

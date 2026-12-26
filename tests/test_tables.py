@@ -18,3 +18,9 @@ def _account(tmp_path, file: str, label: int, **dates) -> float:
 def test_age_does_not_depend_on_the_label_file(tmp_path, monkeypatch, dates, age):
     monkeypatch.setattr(build_tables, "RAW", tmp_path)
     assert _account(tmp_path, "real.csv", 0, **dates) == _account(tmp_path, "fake.csv", 1, **dates) == age
+
+
+def test_an_account_in_two_sources_is_kept_once():
+    first = pd.DataFrame({"followers": [10, 20], "following": [1, 2], "post_count": [0, 5]})
+    second = pd.DataFrame({"followers": [20.0, 20.0], "following": [2.0, 3.0], "post_count": [5.0, 5.0]})
+    assert build_tables._without(second, first)["following"].tolist() == [3]

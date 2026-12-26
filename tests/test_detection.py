@@ -18,9 +18,14 @@ SPAM = {"platform": "twitter", "username": "bot987654321", "followers": 12, "fol
 NEW_PERSON = {"platform": "twitter", "username": "asha_k", "followers": 40, "following": 90, "post_count": 15,
               "verified": 0, "description_length": 30, "account_age_days": 60}
 MUSICIAN = {"platform": "meta", "followers": 863_000, "following": 104, "post_count": 1116, "has_profile_pic": 1, "bio_length": 45}
+QUIET_PERSON = {"platform": "meta", "username": "meera.k", "followers": 110, "following": 210, "post_count": 25,
+                "has_profile_pic": 1, "bio_length": 60}
+EMPTY_FOLLOWER = {"platform": "meta", "username": "user8839201", "followers": 3, "following": 1900, "post_count": 0,
+                  "has_profile_pic": 0, "bio_length": 0}
 
 
-@pytest.mark.parametrize("account, verdict", [(SPAM, "FAKE"), (NEW_PERSON, "REAL"), (MUSICIAN, "REAL")])
+@pytest.mark.parametrize("account, verdict", [(SPAM, "FAKE"), (NEW_PERSON, "REAL"), (MUSICIAN, "REAL"),
+                                              (QUIET_PERSON, "REAL"), (EMPTY_FOLLOWER, "FAKE")])
 def test_plain_cases(account, verdict):
     assert client.post("/analyze", json=account).json()["classification"] == verdict
 

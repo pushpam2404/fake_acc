@@ -21,9 +21,13 @@ You give it a profile's numbers (followers, following, posts, account age, bio l
 
 ## Models and data
 
-`feature_extractor/build_tables.py` builds the training tables from `data/raw/`: 44,717 X accounts and 29,869 Instagram and Facebook accounts. The files come from public research datasets (the folder names refer to Cresci-2017, LIMFADD and several Kaggle uploads). I could not confirm download locations or licences for them, so check each before reusing it.
+`feature_extractor/build_tables.py` builds the training tables from `data/raw/`: 44,717 X accounts and 7,910 Instagram accounts. The files come from public research datasets (the folder names refer to Cresci-2017 and several Kaggle uploads). I could not confirm download locations or licences for them, so check each before reusing it.
 
-Some raw files are left out on purpose. About 22,000 X rows were generated people with random-word bios, one Facebook file has implausible numbers, and one file repeats another with its columns shifted. The first two were in the earlier models and made their scores look better than they were.
+Two Instagram sets come from GitHub: [instafake-dataset](https://github.com/fcakyon/instafake-dataset) (1,194 accounts labelled by hand for a 2019 paper) and `ig_PD.csv` from [FakeAccountDatasets](https://github.com/Macerul/FakeAccountDatasets). Neither states a licence, so they are not in this repo, and neither is the table built from them. `python feature_extractor/fetch_instagram.py` downloads both.
+
+Some raw files are left out on purpose. About 22,000 X rows were generated people with random-word bios, one Facebook file has implausible numbers, and one file repeats another with its columns shifted. The LIMFADD file and the other Facebook file turned out to be random numbers too: every LIMFADD bot has at most 48 followers, and the Facebook followers are spread evenly from 0 to 5,000. In the Kaggle Instagram file only the first 576 rows are original accounts, and the other 4,400 or so are copies of them with small random changes. The copies count for half a source in training and are never used as a test.
+
+That leaves no real Facebook data. Facebook profiles are scored by a model that has only seen Instagram accounts.
 
 ### Results
 
@@ -35,14 +39,31 @@ Some raw files are left out on purpose. About 22,000 X rows were generated peopl
 | X | genuinefake | 2,818 | 0.99 | 93% | none | 100% |
 | X | humanbots | 37,434 | 0.73 | 68% | 53% | 71% |
 | X | random 20% split, for comparison | 8,944 | 0.90 | 86% | 95% | 93% |
-| Instagram, Facebook | limfadd | 14,940 | 0.87 | 75% | 100% | 50% |
-| Instagram, Facebook | instagram | 4,929 | 0.94 | 82% | 92% | 83% |
-| Instagram, Facebook | facebook | 10,000 | 0.94 | 94% | 94% | 94% |
-| Instagram, Facebook | random 20% split, for comparison | 5,974 | 0.98 | 95% | 98% | 97% |
+| Instagram, Facebook | kaggle | 573 | 0.97 | 59% | 100% | 57% |
+| Instagram, Facebook | macerul | 1,813 | 0.99 | 73% | 69% | 100% |
+| Instagram, Facebook | instafake, final test | 1,159 | 0.98 | 93% | 83% | 99% |
+| Instagram, Facebook | random 20% split, for comparison | 1,351 | 1.00 | 97% | 100% | 98% |
+
+The kaggle and macerul rows have good rankings but poor accuracy. With one of them held back, the only real source left is the other, so the cut-offs are set on a single collection and don't fit the next one.
+
+instafake was kept out of training and out of every choice of inputs and settings. This is the previous Instagram model and the new one on the same 1,159 accounts:
+
+| On instafake | Before | Now |
+|---|---|---|
+| AUC | 0.971 | 0.979 |
+| Real accounts called fake | 5.3% | 3.5% |
+| Real accounts called fake or suspicious | 24% | 12% |
+| Quiet real accounts called fake or suspicious | 65% | 43% |
+| Fakes called fake | 87% | 83% |
+| Fakes called fake or suspicious | 99% | 95% |
+
+Quiet means under 200 followers and under 20 posts. My first cut-offs called 7.9% of these real accounts fake. I then set them so that at most 5% of real accounts are called fake in either training source. I had seen the instafake result by then, so the cut-off rows are a little less independent than the AUC.
 
 An account's age is counted up to the day its numbers were collected. cresci2017 records that day for every account. Its fake file was read about a year before its real one, and I kept each account's own date, because its counts are from that day. genuinefake doesn't, so both of its files get the same date, 1 May 2013. Before, I took the newest account in each file as "today", and each file there is all real or all fake. Fixing that barely moved the numbers. Seed to seed, the genuinefake accuracy swings by about 7 points, so don't read much into its second digit.
 
-I also tried more inputs (a website link, location and default avatar on X; display-name digits and an external link on Instagram and Facebook), shallower and deeper trees, more regularisation and averaging several seeds. None of it was a clear enough win on unseen sources. The website link came closest: it ranked cresci2017 much better, but it flagged far more quiet real accounts as fake.
+I also tried to improve the X model with 15 collections from the [Bot Repository](https://botometer.osome.iu.edu/bot-repository/datasets.html) (academic research only) and new inputs: how ordinary the handle's letters look, and links, hashtags and mentions in the bio. Over eight held-back collections the mean AUC went from 0.768 to 0.777. On a final test nobody had touched, 41,404 accounts from caverlee-2011, the new model got 0.82 and the current one 0.85, so I kept the current one. The search also showed that humanbots is itself mostly a merge of Bot Repository collections. Quiet real accounts on X are still often called suspicious.
+
+Before that I tried more inputs (a website link, location and default avatar on X; display-name digits and an external link on Instagram and Facebook), shallower and deeper trees, more regularisation and averaging several seeds. None of it was a clear enough win on unseen sources. The website link came closest: it ranked cresci2017 much better, but it flagged far more quiet real accounts as fake.
 
 The earlier version reported 89.8% and 96.7% accuracy on a random split that included the generated rows. Its ranking on unseen X sources was about the same as now (mean AUC 0.85 then, 0.84 now). What changed is how it treats ordinary cases:
 
@@ -53,7 +74,7 @@ The earlier version reported 89.8% and 96.7% accuracy on a random split that inc
 
 The scam wording and borrowed-name check raised a sign on 9 of 29,965 real X accounts in the training data (only cresci2017 and genuinefake have display names, so the name half is checked less on the rest). I wrote its patterns from scam profiles I made up myself, so how many real scams it catches is not measured.
 
-The held-back scores also calibrate the final models. From 70 up is "likely fake", below 30 is "likely real", and the rest is "suspicious".
+The held-back scores also calibrate the final models. For Instagram and Facebook the risk is then lowered to keep false alarms down, so 70 there doesn't mean 7 in 10. From 70 up is "likely fake", below 30 is "likely real", and the rest is "suspicious".
 
 ## Layout
 

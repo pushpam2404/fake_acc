@@ -96,7 +96,7 @@ export function useBatch() {
       if (ticket === run.current) { setResults(answer); }
     } catch (error_) {
       if (ticket === run.current) {
-        setError(errMsg(error_, 'No answer from the scoring server. The free one sleeps when idle, so wait a minute and try again.'));
+        setError(errMsg(error_, 'The scoring server didn’t answer. It may be waking up, so wait a minute and try again.'));
       }
     } finally {
       if (ticket === run.current) { setLoading(false); }

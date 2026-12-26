@@ -5,10 +5,20 @@
 .lineup li.lineup-note { width: 260px; align-items: flex-start; margin-right: var(--s4); font-family: var(--display); font-weight: 800; font-size: var(--text-l); line-height: 1.15; }
 .lineup .handle { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+@media (max-width: 820px) {
+  .lineup li.lineup-note { width: 150px; margin-right: 0; }
+}
+
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .lineup { overflow: clip; }
-    .lineup ul { animation-name: lineup-drift; animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --lineup; animation-range: cover 0% cover 100%; }
+    .lineup { overflow-x: clip; overflow-y: visible; }
+    .lineup ul, .lineup .form-mark, .lineup::before { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --lineup; animation-range: cover 0% cover 100%; }
+    .lineup ul { position: relative; animation-name: lineup-drift; }
+    /* The row arrives as one mass with the ink above it. The ink draws back up while the mass shrinks apart into accounts. */
+    .lineup .form-mark { transform-origin: 50% 20%; animation-name: lineup-part; }
+    .lineup::before { content: ''; position: absolute; inset: 0; background: var(--ink); transform-origin: top; animation-name: lineup-clear; }
   }
 }
-@keyframes lineup-drift { from { transform: translateX(8vw); } to { transform: translateX(calc(100vw - 100%)); } }
+@keyframes lineup-drift { 0%, 28% { transform: translateX(0); } 100% { transform: translateX(calc(100vw - 100%)); } }
+@keyframes lineup-part { 0%, 12% { transform: scale(3.4); animation-timing-function: ease-in-out; } 46%, 100% { transform: scale(1); } }
+@keyframes lineup-clear { 0%, 14% { transform: scaleY(1); animation-timing-function: ease-in-out; } 40%, 100% { transform: scaleY(0); } }

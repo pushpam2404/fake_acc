@@ -37,7 +37,7 @@ export function Results({ batch }: { batch: Batch }) {
   }, [setPicked]);
 
   if (accounts.length === 0) {
-    return <EmptyState title="No rows to score">The file reached the API, but it found no accounts in it. Check that there are rows under the header.</EmptyState>;
+    return <EmptyState title="No rows to score">The server found no accounts in the file. Check that there are rows under the header.</EmptyState>;
   }
 
   const count = (f: Filter) => accounts.filter((a) => matches(a, f)).length;
@@ -62,7 +62,7 @@ export function Results({ batch }: { batch: Batch }) {
       <div className="batch-summary">
         <h2>
           {failed === accounts.length ? 'No row could be scored'
-            : flagged === 0 ? 'Nothing here needs a look'
+            : flagged === 0 ? 'No flagged accounts'
               : `${flagged} of ${accounts.length - failed} accounts ${flagged === 1 ? 'needs' : 'need'} a look`}
         </h2>
         <p>
@@ -79,7 +79,7 @@ export function Results({ batch }: { batch: Batch }) {
           <button type="button" className="batch-link" onClick={() => setFilter('FAILED')}>Show {failed === 1 ? 'it' : 'them'}</button>
         </p>
       )}
-      {!aligned && <p className="batch-note">The API returned a different number of rows than we read from the file, so the forms are drawn plain.</p>}
+      {!aligned && <p className="batch-note">The server returned a different number of rows than the file has, so the shapes are drawn plain.</p>}
 
       <div className="batch-controls">
         <div className="batch-filters" role="group" aria-label="Filter by verdict">
@@ -101,8 +101,8 @@ export function Results({ batch }: { batch: Batch }) {
 
       {view === 'field' && led < accounts.length && (led > 0 || filter !== 'ALL') && (
         <p role="status" className="batch-note">
-          {led === 0 ? `No rows under “${label(filter)}”. All ${accounts.length} are shown small.`
-            : `${filter === 'ALL' ? `The ${led} that ${led === 1 ? 'needs' : 'need'} a look` : `The ${led} ${label(filter).toLowerCase()}`} ${led === 1 ? 'is' : 'are'} first and large. The other ${accounts.length - led} ${accounts.length - led === 1 ? 'is' : 'are'} small.`}
+          {led === 0 ? `No rows under “${label(filter)}”.`
+            : `The ${led} ${filter === 'ALL' ? 'flagged' : label(filter).toLowerCase()} ${led === 1 ? 'one comes' : 'ones come'} first.`}
         </p>
       )}
 

@@ -79,8 +79,8 @@ export function ReportModal({
       <article className="report-doc" aria-label={`Escalation notice for @${report.handle}`}>
         <header className="report-masthead">
           <div className="report-masthead-text">
-            <span className="report-kicker">Takedown notice · IT Rules 2021, Rule 3(1)(d)</span>
             <h3 className="handle">@{report.handle}</h3>
+            <p className="report-rule">Takedown notice under IT Rules 2021, Rule 3(1)(d)</p>
             <div className="report-verdict-row">
               {classification ? (
                 <VerdictTag classification={classification} />
@@ -115,8 +115,8 @@ export function ReportModal({
 
         <p className="report-shape-note">
           {hasMapped
-            ? 'No account numbers are saved, so each ranked reason dents a neutral shape equally to show where it presses, not how strongly.'
-            : 'No account numbers are saved and none of the reasons point to a shape feature, so this outline stays neutral and dashed.'}
+            ? 'The account’s numbers weren’t saved. This is a plain shape with a dent for each reason, all the same size.'
+            : 'The account’s numbers weren’t saved and none of the reasons match a point on the shape, so it’s a plain outline.'}
         </p>
 
         <section className="report-section">

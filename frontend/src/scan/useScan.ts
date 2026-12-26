@@ -94,7 +94,7 @@ export function useScan() {
     return run('score', async () => {
       const features: AccountFeatures = { ...form, platform };
       return { result: await analyzeAccount(features), features, platform };
-    }, 'The scoring server did not answer. If it was asleep, wait a moment and score again.');
+    }, 'The scoring server didn’t answer. It may be waking up, so wait a minute and score again.');
   };
 
   const scanUrl = (url: string) => run('url', async () => {

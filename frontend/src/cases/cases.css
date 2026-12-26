@@ -492,7 +492,7 @@
   min-width: 0;
 }
 
-.report-kicker {
+.report-rule {
   font-size: var(--text-s);
   color: var(--ink-3);
   font-weight: 550;

@@ -37,7 +37,7 @@ export function LinkForm({ scan, brief = false }: { scan: Scan; brief?: boolean 
       <button type="submit" className="btn" disabled={busy !== null || !link.trim()}>
         {busy === 'url' ? <><span className="spinner" /> Scanning</> : 'Scan link'}
       </button>
-      {!brief && <p>Public Instagram and Facebook pages usually work. X needs a connected login, which only works when you run the app yourself. You can also type the numbers yourself, and leave out what you don’t know.</p>}
+      {!brief && <p>Instagram and Facebook pages usually work. X needs a connected login, and that only works when you run the app yourself. If you type the numbers, leave blank what you don’t know.</p>}
     </form>
   );
 }

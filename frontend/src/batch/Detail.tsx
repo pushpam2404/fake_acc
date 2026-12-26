@@ -41,7 +41,7 @@ export function Detail({ account, opened, opening, onOpenCase, onCases }: {
         {error && <p>The API said: {error}. Fix that row and upload the file again.</p>}
         {score && (
           <div className="batch-next">
-            {score.classification === 'REAL' ? <p>No case needed. The model reads this account as likely real.</p>
+            {score.classification === 'REAL' ? <p>The model thinks this one is real, so there’s no case to open.</p>
               : opened ? (
                 <>
                   <p><Check size={16} aria-hidden="true" /> Opened as a case for review.</p>

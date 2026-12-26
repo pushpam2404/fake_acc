@@ -2,6 +2,7 @@
   "twitter": {
     "slope": 0.5037963401808879,
     "intercept": -0.2976306071324666,
+    "lowered": 0.0,
     "random_split": {
       "accounts": 8944,
       "auc": 0.904,
@@ -55,18 +56,19 @@
   },
   "meta": {
     "slope": 0.5256857721133013,
-    "intercept": -0.30218436772917756,
+    "intercept": -0.30218436772917745,
+    "lowered": 1.1449782842337866,
     "random_split": {
-      "accounts": 1351,
-      "auc": 0.996,
-      "accuracy": 0.974,
-      "called_fake": 0.458,
-      "right_when_fake": 0.998,
-      "called_real": 0.482,
-      "right_when_real": 0.983,
-      "real_called_fake": 0.001,
-      "real_not_cleared": 0.066,
-      "fake_called_fake": 0.928
+      "accounts": 478,
+      "auc": 0.992,
+      "accuracy": 0.954,
+      "called_fake": 0.444,
+      "right_when_fake": 0.995,
+      "called_real": 0.487,
+      "right_when_real": 0.97,
+      "real_called_fake": 0.004,
+      "real_not_cleared": 0.081,
+      "fake_called_fake": 0.909
     },
     "unseen_source": {
       "kaggle": {

@@ -30,9 +30,12 @@ def classify(risk_score: float) -> str:
     return "REAL" if risk_score < REAL_BELOW else "SUSPICIOUS"
 
 
-def confidence(risk_score: float) -> float:
-    """The chance the account is on the side of 50 the score puts it."""
-    return round(min(max(risk_score, 100 - risk_score) / 100, 0.99), 4)
+def confidence(risk_score: float, platform: str) -> float:
+    """The chance the account is on the side of 50 the score puts it.
+
+    The Instagram and Facebook risk is lowered on purpose, so that is undone first."""
+    fake, real = risk_score * np.exp(CALIBRATION[platform]["lowered"]), 100 - risk_score
+    return round(float(min((fake if risk_score >= 50 else real) / (fake + real), 0.99)), 4)
 
 
 def resolve_platform(features: dict, platform: str = "auto") -> str:
@@ -160,6 +163,6 @@ def predict(features: dict, platform: str = "auto") -> dict:
         "platform": platform,
         "risk_score": risk_score,
         "classification": verdict,
-        "confidence": confidence(risk_score),
+        "confidence": confidence(risk_score, platform),
         "reasons": _reasons(x.iloc[0], pushes[:-1], verdict),
     }

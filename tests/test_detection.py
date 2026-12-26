@@ -65,10 +65,10 @@ def test_other_sites_are_refused(monkeypatch):
 
 
 def test_content_can_raise_the_risk_but_never_lower_it():
-    clean = {"risk_score": 90.0}
+    clean = {"platform": "twitter", "risk_score": 90.0}
     add_content_risk(clean, 0)
     assert clean["risk_score"] == 90 and clean["classification"] == "FAKE"
-    wording_only = {"risk_score": 5.0}
+    wording_only = {"platform": "twitter", "risk_score": 5.0}
     add_content_risk(wording_only, 100)
     assert wording_only["classification"] == "SUSPICIOUS"
 

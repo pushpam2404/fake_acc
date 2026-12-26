@@ -72,20 +72,21 @@ def _margin(model: XGBClassifier, x: pd.DataFrame) -> np.ndarray:
     return model.predict(x, output_margin=True)
 
 
-def _calibrate(margin: np.ndarray, y: pd.Series, source: pd.Series, platform: str) -> tuple[float, float]:
-    """The slope and intercept that turn margins into risk. Every source counts the same, however many accounts it has."""
+def _calibrate(margin: np.ndarray, y: pd.Series, source: pd.Series, platform: str) -> tuple[float, float, float]:
+    """The slope and intercept that turn margins into risk, and how far the intercept was lowered. Every source counts the same, however many accounts it has."""
     weight = 1 / source.groupby(source).transform("size")
     # The weights sum to len(y), so the default regularisation stays negligible.
     fit = LogisticRegression().fit(margin.reshape(-1, 1), y, sample_weight=weight * len(y) / source.nunique())
     slope, intercept = float(fit.coef_[0, 0]), float(fit.intercept_[0])
+    lowered = 0.0
     if platform == "meta":
         real = pd.Series(margin, index=y.index)[y == 0]
         highest = real.groupby(source).quantile(1 - FALSE_ALARMS).max()
-        intercept = min(intercept, float(np.log(0.7 / 0.3)) - slope * float(highest))
-    return slope, intercept
+        lowered = max(0.0, intercept + slope * float(highest) - float(np.log(0.7 / 0.3)))
+    return slope, intercept - lowered, lowered
 
 
-def _risk(margin: np.ndarray, fit: tuple[float, float]) -> np.ndarray:
+def _risk(margin: np.ndarray, fit: tuple[float, float, float]) -> np.ndarray:
     return 1 / (1 + np.exp(-(fit[0] * margin + fit[1])))
 
 
@@ -126,19 +127,20 @@ def train(platform: str) -> dict:
         fit = _calibrate(margin[others], y[others], source[others], platform)
         unseen[name] = _scores(y[held], _risk(margin[held], fit))
 
-    slope, intercept = _calibrate(margin[judged], y[judged], source[judged], platform)
-    a, b = train_test_split(table.index[~final], test_size=0.2, random_state=42, stratify=y[~final])
+    fit = _calibrate(margin[judged], y[judged], source[judged], platform)
+    a, b = train_test_split(table.index[judged], test_size=0.2, random_state=42, stratify=y[judged])
     split = _margin(_fit(x.loc[a], y[a], source[a], platform), x.loc[b])
 
     x, y, source, tested = x[~final], y[~final], source[~final], (x[final], y[final])
     model = _fit(x, y, source, platform)
     model.save_model(SAVED / f"{platform}.json")
     if final.any():
-        unseen[FINAL_TEST] = _scores(tested[1], _risk(_margin(model, tested[0]), (slope, intercept)))
+        unseen[FINAL_TEST] = _scores(tested[1], _risk(_margin(model, tested[0]), fit))
     return {
-        "slope": slope,
-        "intercept": intercept,
-        "random_split": _scores(y[b], _risk(split, (slope, intercept))),
+        "slope": fit[0],
+        "intercept": fit[1],
+        "lowered": fit[2],
+        "random_split": _scores(y[b], _risk(split, fit)),
         "unseen_source": unseen,
     }
 

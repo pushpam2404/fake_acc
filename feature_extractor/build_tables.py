@@ -11,8 +11,8 @@ Left out on purpose:
 - nidhekshaa/twitter_profiles_*.csv: generated people with random-word bios.
 - nidhekshaa/facebook_profiles_7000.csv: not real profiles either (typical account:
   over 90,000 followers and a 500-character bio, fake or not).
-- imfad/LIMFADD.csv and nidhekshaa/facebook_profiles_dataset.csv: random numbers, spread evenly
-  between a floor and a ceiling for each label (every LIMFADD bot has at most 48 followers).
+- imfad/LIMFADD.csv and nidhekshaa/facebook_profiles_dataset.csv: random numbers. Every
+  LIMFADD bot has at most 48 followers, and the Facebook real accounts are spread evenly from 0 to 5,000.
 - satish/: its columns are shifted, and nearly every account in it is in genuinefake/ too.
 """
 from pathlib import Path

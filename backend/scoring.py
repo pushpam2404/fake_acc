@@ -48,4 +48,4 @@ def add_content_risk(result: dict[str, Any], content_risk: float) -> None:
     a clean bio is easy to write."""
     doubt = (1 - result["risk_score"] / 100) * (1 - CONTENT_WEIGHT * content_risk / 100)
     risk = round(100 * (1 - doubt), 2)
-    result.update(risk_score=risk, multimodal_risk_score=risk, classification=classify(risk), confidence=confidence(risk))
+    result.update(risk_score=risk, multimodal_risk_score=risk, classification=classify(risk), confidence=confidence(risk, result["platform"]))

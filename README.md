@@ -25,7 +25,7 @@ You give it a profile's numbers (followers, following, posts, account age, bio l
 
 Two Instagram sets come from GitHub: [instafake-dataset](https://github.com/fcakyon/instafake-dataset) (1,194 accounts labelled by hand for a 2019 paper) and `ig_PD.csv` from [FakeAccountDatasets](https://github.com/Macerul/FakeAccountDatasets). Neither states a licence, so they are not in this repo, and neither is the table built from them. `python feature_extractor/fetch_instagram.py` downloads both.
 
-Some raw files are left out on purpose. About 22,000 X rows were generated people with random-word bios, one Facebook file has implausible numbers, and one file repeats another with its columns shifted. The LIMFADD file and the other Facebook file turned out to be random numbers too: every LIMFADD bot has at most 48 followers, and the Facebook followers are spread evenly from 0 to 5,000. In the Kaggle Instagram file only the first 576 rows are original accounts, and the other 4,400 or so are copies of them with small random changes. The copies count for half a source in training and are never used as a test.
+Some raw files are left out on purpose. About 22,000 X rows were generated people with random-word bios, one Facebook file has implausible numbers, and one file repeats another with its columns shifted. The LIMFADD file and the other Facebook file turned out to be random numbers too: every LIMFADD bot has at most 48 followers, and the followers of the Facebook accounts labelled real are spread evenly from 0 to 5,000. In the Kaggle Instagram file only the first 576 rows are original accounts, and the other 4,400 or so are copies of them with small random changes. The copies count for half a source in training and are never used as a test.
 
 That leaves no real Facebook data. Facebook profiles are scored by a model that has only seen Instagram accounts.
 
@@ -42,7 +42,7 @@ That leaves no real Facebook data. Facebook profiles are scored by a model that 
 | Instagram, Facebook | kaggle | 573 | 0.97 | 59% | 100% | 57% |
 | Instagram, Facebook | macerul | 1,813 | 0.99 | 73% | 69% | 100% |
 | Instagram, Facebook | instafake, final test | 1,159 | 0.98 | 93% | 83% | 99% |
-| Instagram, Facebook | random 20% split, for comparison | 1,351 | 1.00 | 97% | 100% | 98% |
+| Instagram, Facebook | random 20% split, for comparison | 478 | 0.99 | 95% | 99% | 97% |
 
 The kaggle and macerul rows have good rankings but poor accuracy. With one of them held back, the only real source left is the other, so the cut-offs are set on a single collection and don't fit the next one.
 
@@ -61,7 +61,7 @@ Quiet means under 200 followers and under 20 posts. My first cut-offs called 7.9
 
 An account's age is counted up to the day its numbers were collected. cresci2017 records that day for every account. Its fake file was read about a year before its real one, and I kept each account's own date, because its counts are from that day. genuinefake doesn't, so both of its files get the same date, 1 May 2013. Before, I took the newest account in each file as "today", and each file there is all real or all fake. Fixing that barely moved the numbers. Seed to seed, the genuinefake accuracy swings by about 7 points, so don't read much into its second digit.
 
-I also tried to improve the X model with 15 collections from the [Bot Repository](https://botometer.osome.iu.edu/bot-repository/datasets.html) (academic research only) and new inputs: how ordinary the handle's letters look, and links, hashtags and mentions in the bio. Over eight held-back collections the mean AUC went from 0.768 to 0.777. On a final test nobody had touched, 41,404 accounts from caverlee-2011, the new model got 0.82 and the current one 0.85, so I kept the current one. The search also showed that humanbots is itself mostly a merge of Bot Repository collections. Quiet real accounts on X are still often called suspicious.
+I also tried to improve the X model with 14 more collections, most of them from the [Bot Repository](https://botometer.osome.iu.edu/bot-repository/datasets.html) (academic research only) and new inputs: how ordinary the handle's letters look, and links, hashtags and mentions in the bio. Over eight held-back collections the mean AUC went from 0.768 to 0.777. On a final test nobody had touched, 41,404 accounts from caverlee-2011, the new model got 0.82 and the current one 0.85, so I kept the current one. That set has no usernames, bio text or verified flag, so it could not test the new inputs, only everything else. The search also showed that humanbots is itself mostly a merge of Bot Repository collections. Quiet real accounts on X are still often called suspicious.
 
 Before that I tried more inputs (a website link, location and default avatar on X; display-name digits and an external link on Instagram and Facebook), shallower and deeper trees, more regularisation and averaging several seeds. None of it was a clear enough win on unseen sources. The website link came closest: it ranked cresci2017 much better, but it flagged far more quiet real accounts as fake.
 

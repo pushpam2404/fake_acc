@@ -12,13 +12,15 @@
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .lineup { overflow-x: clip; overflow-y: visible; }
-    .lineup ul, .lineup .form-mark, .lineup::before { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --lineup; animation-range: cover 0% cover 100%; }
+    .lineup ul, .lineup .form-mark, .lineup .handle, .lineup::before { animation-timing-function: linear; animation-fill-mode: both; animation-timeline: --lineup; animation-range: cover 0% cover 100%; }
     .lineup ul { position: relative; animation-name: lineup-drift; }
     /* The row arrives as one mass with the ink above it. The ink draws back up while the mass shrinks apart into accounts. */
     .lineup .form-mark { transform-origin: 50% 20%; animation-name: lineup-part; }
+    .lineup .handle { animation-name: lineup-name; }
     .lineup::before { content: ''; position: absolute; inset: 0; background: var(--ink); transform-origin: top; animation-name: lineup-clear; }
   }
 }
-@keyframes lineup-drift { 0%, 28% { transform: translateX(0); } 100% { transform: translateX(calc(100vw - 100%)); } }
-@keyframes lineup-part { 0%, 12% { transform: scale(3.4); animation-timing-function: ease-in-out; } 46%, 100% { transform: scale(1); } }
-@keyframes lineup-clear { 0%, 14% { transform: scaleY(1); animation-timing-function: ease-in-out; } 40%, 100% { transform: scaleY(0); } }
+@keyframes lineup-drift { 0%, 34% { transform: translateX(0); } 100% { transform: translateX(calc(100vw - 100%)); } }
+@keyframes lineup-part { 0%, 12% { transform: scale(3.4); animation-timing-function: ease-in-out; } 42%, 100% { transform: scale(1); } }
+@keyframes lineup-clear { 0%, 12% { transform: scaleY(1); animation-timing-function: ease-in-out; } 32%, 100% { transform: scaleY(0); } }
+@keyframes lineup-name { 0%, 34% { opacity: 0; } 42%, 100% { opacity: 1; } }

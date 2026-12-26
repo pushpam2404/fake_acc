@@ -1,6 +1,7 @@
 """X profile reader.
 
-X only shows profiles to logged-in visitors (others get a 403 or a login page), so this needs a saved login.
+X refuses this headless browser with a 403 unless it has a saved login. When the page does load, it
+asks X for the profile and gets JSON back. Those numbers are exact, so they win over what the page shows.
 """
 
 import logging
@@ -43,6 +44,32 @@ def _days_since_joining(text: Optional[str]) -> Optional[int]:
         return None
 
 
+def read_user_response(body: Dict[str, Any]) -> Dict[str, Any]:
+    """The profile fields in X's UserByScreenName answer. Leaves out whatever it doesn't carry."""
+    user = ((body.get("data") or {}).get("user_result_by_screen_name") or {}).get("result") or {}
+    counts = user.get("relationship_counts")
+    if not counts:
+        return {}
+    core, bio = user.get("core") or {}, user.get("profile_bio") or {}
+    created, description = core.get("created_at_ms"), bio.get("description")
+    links = ((bio.get("entities") or {}).get("url") or {}).get("urls") or [{}]
+    found = {
+        "followers": counts.get("followers"),
+        "following": counts.get("following"),
+        "post_count": (user.get("tweet_counts") or {}).get("tweets"),
+        "verified": (user.get("verification") or {}).get("is_blue_verified"),
+        "account_age_days": None if created is None else (datetime.now() - datetime.fromtimestamp(created / 1000)).days,
+        "display_name": core.get("name"),
+        "bio": description,
+        "description_length": None if description is None else len(description),
+        "external_url": links[0].get("expanded_url"),
+        "avatar_url": (user.get("avatar") or {}).get("image_url"),
+    }
+    if found["verified"] is not None:
+        found["verified"] = int(found["verified"])
+    return {field: value for field, value in found.items() if value is not None}
+
+
 def _is_login_wall(url: str) -> bool:
     """Detects if X redirected to a login page."""
     return "login" in url.lower() or "x.com/i/flow" in url.lower()
@@ -75,9 +102,27 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
             context = await browser.new_context(**ctx_kwargs)
             page = await context.new_page()
             page.set_default_timeout(12000)
+            answer: Dict[str, Any] = {}
 
-            await page.goto(target_url, wait_until="domcontentloaded")
+            async def keep_profile(response):
+                if response.url.split("?")[0].endswith("/UserByScreenName") and response.ok:
+                    try:
+                        answer.update(read_user_response(await response.json()))
+                    except (PlaywrightError, ValueError) as e:
+                        logger.debug("X's profile answer for @%s was not readable: %s", handle, e)
+
+            page.on("response", keep_profile)
+
+            opened = await page.goto(target_url, wait_until="domcontentloaded")
+            if opened and opened.status == 403:
+                logger.warning("X refused the page for @%s (403)", handle)
+                await browser.close()
+                return base
             await page.wait_for_timeout(2200)
+            for _ in range(8):
+                if answer:
+                    break
+                await page.wait_for_timeout(500)
 
             # Check for login redirect
             current_url = page.url
@@ -123,9 +168,11 @@ async def scrape_twitter(url: str, handle: str) -> Dict[str, Any]:
                 base["has_profile_pic"] = 1
 
             # External URL in bio
-            url_selector = '[data-testid="UserUrl"] a'
+            url_selector = 'a[data-testid="UserUrl"], [data-testid="UserUrl"] a'
             if await first_match(page, url_selector) is not None:
                 base["external_url"] = await safe_attr(page, url_selector, "href")
+
+            base.update(answer)
 
             # Tweets (up to 6)
             try:

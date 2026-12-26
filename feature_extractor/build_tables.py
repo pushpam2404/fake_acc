@@ -13,7 +13,8 @@ Left out on purpose:
   over 90,000 followers and a 500-character bio, fake or not).
 - imfad/LIMFADD.csv and nidhekshaa/facebook_profiles_dataset.csv: random numbers. Every
   LIMFADD bot has at most 48 followers, and the Facebook real accounts are spread evenly from 0 to 5,000.
-- satish/: its columns are shifted, and nearly every account in it is in genuinefake/ too.
+- satish/*.csv: no new accounts. About 65% of its rows carry a genuinefake/ name, and the rest have no
+  name and made-up numbers (0.24 lists, 354.26 posts). satish/*.xlsx is generated too.
 """
 from pathlib import Path
 
@@ -31,7 +32,7 @@ TWITTER_SOURCES = [
 ]
 
 
-# genuinefake doesn't say when each account was read, so both of its files share one date: just
+# genuinefake is the E13 (real) and INT (fake) part of Cresci-2015, account for account. It doesn't say when each account was read, so both of its files share one date: just
 # after the newest account in either. Never a date worked out per file, which would differ by label.
 GENUINEFAKE_READ = "2013-05-01"
 

@@ -9,7 +9,8 @@ from backend.instagram_scraper import read_meta_tags
 from backend.scam_signs import identity_signs, text_signs
 from backend.scoring import add_content_risk
 from backend.scraper_base import blank_profile, parse_count
-from models.predict import predict
+from backend.twitter_scraper import read_user_response
+from models.predict import TOO_LITTLE, predict
 
 client = TestClient(main.app)
 
@@ -166,3 +167,26 @@ def test_report_shows_unknown_inputs():
     result = client.post("/analyze", json=NEW_PERSON).json()
     r = client.post("/analyze/report", json={"username": "asha_k", "features": {"followers": 40, "following": 90}, "prediction": result})
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
+
+
+def test_x_profile_answer():
+    user = {"core": {"created_at_ms": 1198095632000, "name": "NASA"}, "relationship_counts": {"followers": 92018331, "following": 0},
+            "tweet_counts": {"tweets": 74696}, "verification": {"is_blue_verified": True},
+            "profile_bio": {"description": "", "entities": {"url": {"urls": [{"expanded_url": "http://www.nasa.gov/"}]}}}}
+    found = read_user_response({"data": {"user_result_by_screen_name": {"result": user}}})
+    assert (found["followers"], found["following"], found["post_count"], found["verified"]) == (92018331, 0, 74696, 1)
+    assert found["description_length"] == 0 and found["external_url"] == "http://www.nasa.gov/" and found["account_age_days"] > 6000
+
+
+def test_x_profile_answer_leaves_unknowns_out():
+    counts_only = {"data": {"user_result_by_screen_name": {"result": {"relationship_counts": {"followers": 5, "following": 9}}}}}
+    assert read_user_response(counts_only) == {"followers": 5, "following": 9}
+    assert read_user_response({"data": {"user_result_by_screen_name": {"result": {"core": {"screen_name": "x"}}}}}) == {}
+    assert read_user_response({"data": {}}) == {}
+
+
+def test_quiet_accounts_in_the_middle_are_told_so():
+    quiet = {"username": "samk", "followers": 45, "following": 120, "post_count": 30, "verified": 0, "description_length": 0, "account_age_days": 900}
+    assert predict(quiet, "twitter")["classification"] == "SUSPICIOUS"
+    assert predict(quiet, "twitter")["reasons"][0] == TOO_LITTLE
+    assert TOO_LITTLE not in predict(SPAM, "twitter")["reasons"]

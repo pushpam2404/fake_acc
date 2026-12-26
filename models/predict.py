@@ -20,6 +20,10 @@ MODELS = {platform: xgb.Booster(model_file=SAVED / f"{platform}.json") for platf
 
 FAKE_FROM = 70.0
 REAL_BELOW = 30.0
+# Under these, real and fake accounts look much alike: most quiet real ones land in the middle too.
+QUIET_FOLLOWERS = 200
+QUIET_POSTS = {"twitter": 200, "meta": 20}
+TOO_LITTLE = "This account has little activity, so its numbers can't settle it. Many quiet real accounts land here too."
 # Smaller pushes than this barely move the score, so they aren't worth a sentence.
 WORTH_SAYING = 0.05
 
@@ -159,10 +163,14 @@ def predict(features: dict, platform: str = "auto") -> dict:
     # The pushes and the bias in the last column add up to the model's raw output.
     risk_score = round(float(100 / (1 + np.exp(-(fit["slope"] * pushes.sum() + fit["intercept"])))), 2)
     verdict = classify(risk_score)
+    account = x.iloc[0]
+    reasons = _reasons(account, pushes[:-1], verdict)
+    if verdict == "SUSPICIOUS" and account["followers"] < QUIET_FOLLOWERS and account["post_count"] < QUIET_POSTS[platform]:
+        reasons.insert(0, TOO_LITTLE)
     return {
         "platform": platform,
         "risk_score": risk_score,
         "classification": verdict,
         "confidence": confidence(risk_score, platform),
-        "reasons": _reasons(x.iloc[0], pushes[:-1], verdict),
+        "reasons": reasons,
     }

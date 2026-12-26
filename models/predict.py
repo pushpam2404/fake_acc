@@ -60,74 +60,74 @@ def _against(name: str, v: float, x: pd.Series) -> str:
     if name == "following":
         if v > 1500:
             return f"It follows {int(v):,} accounts. Fake accounts often follow many to get followed back."
-        return f"It follows {_count(v, 'account')}, which is unusual next to its other numbers."
+        return f"It follows {_count(v, 'account')}, out of step with its other numbers."
     if name == "follower_following_ratio":
         if v < 0.5:
-            return f"It has very few followers for how many it follows (ratio {v:.2f}). Many fake accounts look like this."
-        return f"Its balance of followers and follows (ratio {v:.2f}) is unusual."
+            return f"It has very few followers for how many it follows."
+        return f"The mix of followers and follows is unusual."
     if name == "post_count":
         if v == 0:
             return "It has 0 posts in total, yet it follows other accounts."
         if v < 50:
             return f"It has only {_count(v, 'post')} in total."
-        return f"It has {int(v):,} posts in total, which is unusual next to its other numbers."
+        return f"It has {int(v):,} posts in total, out of step with its other numbers."
     if name == "posts_per_day":
         if v > 50:
             return f"It posts {v:,.0f} times a day, more than a person would write by hand."
         if v < 0.1:
-            return "It posts less than 0.1 times a day. Some fake accounts sit quiet like this."
-        return f"It posts {v:.1f} times a day, which is unusual next to its other numbers."
+            return "It hardly ever posts."
+        return f"It posts {v:.1f} times a day, out of step with its other numbers."
     if name == "account_age_days":
         if v <= 90:
-            return f"The account is only {int(v)} days old. Many fake accounts are new."
+            return f"The account is only {int(v)} days old."
         return f"The account is {int(v):,} days old, newer than most real ones in the training data."
     if name == "digits_in_username":
-        return f"The username has {_count(v, 'digit')}. Many fake accounts get numbers added automatically."
+        return f"The username has {_count(v, 'digit')}, like an automatically generated name."
     if name == "username_digit_share":
-        return f"Digits make up {v:.0%} of the username. Many fake accounts get numbers added automatically."
+        return f"Digits make up {v:.0%} of the username, like an automatically generated name."
     if name == "follows_per_day":
-        return f"It follows about {_count(max(v, 1), 'new account')} every day. Few people keep that up."
+        return f"It follows about {_count(max(v, 1), 'new account')} a day."
     if name == "username_length":
         return f"The username length ({int(v)} characters) is unusual."
     if name == "verified":
         return "It is an unverified account, which counts against it a little."
     if name == "has_profile_pic":
-        return "It has no profile picture. Many fake accounts never add one."
+        return "It has no profile picture."
     if name == "has_bio" or v == 0:
-        return "The bio is empty. Many fake accounts skip it."
+        return "The bio is empty."
     return f"The bio is short ({int(v)} characters)."
 
 
 def _in_favour(name: str, v: float, x: pd.Series) -> str:
     if name == "followers":
-        return f"It has {_count(v, 'follower')}, an audience real accounts build over time."
+        return f"It has {_count(v, 'follower')}."
     if name == "following":
         return f"It follows {_count(v, 'account')}, a normal number for real people."
     if name == "follower_following_ratio":
         if v >= 5:
-            return f"It has far more followers ({int(x['followers']):,}) than it follows ({int(x['following']):,}), as popular real accounts do."
-        return f"Its followers and follows are balanced (ratio {v:.2f}), as with most real people."
+            return f"It has far more followers ({int(x['followers']):,}) than it follows ({int(x['following']):,})."
+        return f"Its followers and follows are balanced."
     if name == "post_count":
-        return f"It has {_count(v, 'post')} in total, a normal amount for real accounts."
+        return f"It has {_count(v, 'post')} in total, a normal amount."
     if name == "posts_per_day":
-        return f"It posts {v:.1f} times a day, a normal pace for real people."
+        return f"It posts {v:.1f} times a day, a normal pace."
     if name == "account_age_days":
-        return f"The account is {int(v):,} days old, the kind of history real accounts have."
+        return f"The account is {int(v):,} days old."
     if name == "digits_in_username":
-        return f"The username has {'no digits' if v == 0 else _count(v, 'digit')}, which is normal for real people."
+        return f"The username has {'no digits' if v == 0 else _count(v, 'digit')}."
     if name == "username_digit_share":
-        return "The username has few or no digits, which is normal for real people."
+        return "The username has few or no digits."
     if name == "follows_per_day":
         return "It follows new accounts slowly, as real accounts do."
     if name == "username_length":
-        return f"The username is {int(v)} characters long, a normal length for real people."
+        return f"The username is {int(v)} characters long, a normal length."
     if name == "verified":
-        return "It is a verified account, a strong sign of a real account." if v else "Being an unverified account is normal for real people."
+        return "It is a verified account, a strong sign of a real account." if v else "It is unverified, like most real accounts."
     if name == "has_profile_pic":
-        return "It has a profile picture, as real accounts usually do."
+        return "It has a profile picture."
     if name == "has_bio":
-        return "The bio is filled in, as real people often do."
-    return f"The bio is filled in ({int(v)} characters), as real people often do."
+        return "The bio is filled in."
+    return f"The bio is filled in ({int(v)} characters)."
 
 
 def _reasons(x: pd.Series, pushes: np.ndarray, verdict: str) -> list[str]:

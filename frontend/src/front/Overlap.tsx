@@ -1,14 +1,7 @@
-import { PRESET_ACCOUNTS } from '../presets';
-import { AXES, AXIS_LABELS, SCALE, axisRadii, outline, polar, toPath } from '../shape/geometry';
+import { AXES, AXIS_LABELS, SCALE, outline, polar, toPath } from '../shape/geometry';
+import { EVEN, ODD } from './presetShapes';
 import { Scoring } from './Scoring';
 import './overlap.css';
-
-const radiiOf = (id: string) => {
-  const preset = PRESET_ACCOUNTS.find((p) => p.id === id);
-  return preset ? axisRadii(preset.features, 'twitter') : [];
-};
-const EVEN = radiiOf('tw_genuine');
-const ODD = radiiOf('tw_bot');
 
 /**
  * Pinned while you scroll: two shapes slide onto each other, hold, then the labels leave and the black one grows until

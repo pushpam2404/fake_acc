@@ -1,5 +1,5 @@
 // Each line with the index of the number its first word takes.
-const LINES: ReadonlyArray<[number, ReadonlyArray<string>]> = [[0, ['A fake', 'account']], [2, ['has the', 'wrong', 'shape']]];
+const LINES: ReadonlyArray<[number, ReadonlyArray<string>]> = [[0, ['Check', 'if an']], [2, ['account', 'is fake']]];
 
 /**
  * Each word takes its width from one of the account's numbers, so a lopsided account makes a lopsided headline.

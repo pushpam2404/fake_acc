@@ -8,7 +8,7 @@ A web tool that scores a social media account as real, suspicious or fake. It wa
 
 You give it a profile's numbers (followers, following, posts, account age, bio length, username shape) or a profile URL. A gradient-boosted classifier returns a calibrated risk score, SHAP values say which inputs pushed it, and a PDF case file can be exported. Anything you leave out counts as unknown, not as zero. The same page can batch-score a CSV and track flagged accounts through a small case-review workflow.
 
-![Result page at 1440 px: sample profiles, telemetry form, risk score and the SHAP reasons](docs/screenshots/analysis-1440.png)
+![A spam account scored 86.7 out of 100: its shape drawn from its numbers, with the four strongest reasons beside it](docs/screenshots/analysis-1440.png)
 
 ## What is in it
 

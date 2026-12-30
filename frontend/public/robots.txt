@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fake-acc.vercel.app/sitemap.xml

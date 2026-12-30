@@ -32,7 +32,7 @@ const listeners = new Set<(path: string) => void>();
 
 function setTitle(path: string) {
   const title = TITLES.get(path) ?? 'Check account';
-  document.title = path === '/' ? title : `${title} · ${TITLES.get('/')}`;
+  document.title = path === '/' ? 'Fake account detector for X, Instagram and Facebook' : `${title} · ${TITLES.get('/')}`;
 }
 
 function arrive() {
